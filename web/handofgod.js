@@ -30,10 +30,10 @@ function plot(id,points,{spatial=false,xLabel,yLabel}){
  add("polyline",{points:points.map(p=>x(p.x)+","+y(p.y)).join(" "),stroke:"#87988a","stroke-width":2,fill:"none","stroke-dasharray":spatial?"5 5":"none"});
  points.forEach((p,i)=>{const last=i===points.length-1;const g=add("g",{});g.append(svgEl("title",{},p.label));if(last&&spatial){g.append(svgEl("circle",{cx:x(p.x),cy:y(p.y),r:16,fill:"none",stroke:"#996b16","stroke-width":1.5}));g.append(svgEl("path",{d:"M"+(x(p.x)-9)+" "+(y(p.y)-9)+"l18 18m0 -18l-18 18",stroke:"#996b16","stroke-width":4,"stroke-linecap":"round"}));}else{g.append(svgEl("circle",{cx:x(p.x),cy:y(p.y),r:last?6:3.5,fill:last?"#996b16":"#87988a"}));}});
 }
-// North-up coordinate overview calibrated to the reported target position.
-const kingdomProject=(x,y)=>({x:x-600,y:600-y});
-const kingdomUnproject=(u,v)=>({x:u+600,y:600-v});
-const fitMap=()=>({cx:0,cy:0,width:1800,height:1300});
+// Isometric projection: high Y / low X is the left corner (screenshot reference).
+const kingdomProject=(x,y)=>({x:x-y,y:1200-x-y});
+const kingdomUnproject=(u,v)=>({x:(1200-v+u)/2,y:(1200-v-u)/2});
+const fitMap=()=>({cx:0,cy:0,width:3700,height:3700*650/900});
 let tacticalView=fitMap(),tacticalPos=null,landmarks=[];
 let tacticalKingdom=null;
 const mapBounds=1200;
@@ -81,36 +81,36 @@ function renderTacticalMap(){
  const pair=p=>p.x+","+p.y;
  const corners=[[0,0],[1200,0],[1200,1200],[0,1200]].map(([x,y])=>project(x,y));
  const unit=v.width/900;
- add("polygon",{points:corners.map(pair).join(" "),fill:"#e8efe6",stroke:"#84998a","stroke-width":2*unit});
- // Isometric tile styling is independent of the north-up coordinate transform.
- // Clip diagonal tile lines to the actual provisional coordinate extent.
- const defs=add("defs",{}),clip=svgEl("clipPath",{id:"kingdom-grid-clip"});
- clip.append(svgEl("polygon",{points:corners.map(pair).join(" ")}));defs.append(clip);
- const grid=add("g",{"clip-path":"url(#kingdom-grid-clip)"});
- const step=v.width>1400?100:v.width>700?50:v.width>300?25:10;
- for(let n=-1800;n<=1800;n+=step){
-  for(const sign of [-1,1]){
-   grid.append(svgEl("line",{x1:-1200,y1:n-sign*600,x2:1200,y2:n+sign*600,stroke:"#c6d5c8","stroke-width":.8*unit}));
+ // Terrain boundaries estimated from the supplied MightPulse screenshot.
+ const zone=(lo,hi,color)=>add("polygon",{points:[[lo,lo],[hi,lo],[hi,hi],[lo,hi]].map(([x,y])=>pair(project(x,y))).join(" "),fill:color});
+ zone(0,1200,"#59646c");zone(300,899,"#377554");zone(450,749,"#204f3a");
+ if(String(tacticalKingdom)==="2399")zone(552,647,"#927449");
+ const step=v.width>1800?50:v.width>700?25:v.width>300?10:5;
+ for(let n=step;n<1200;n+=step){
+  for(const [a,b] of [[project(n,0),project(n,1200)],[project(0,n),project(1200,n)]]){
+   add("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:"#d8e3dc","stroke-opacity":n%300===0?.32:.13,"stroke-width":(n%300===0?1.1:.65)*unit});
   }
  }
- // Faint coordinate guides distinguish actual X/Y axes from decorative tiles.
- for(let n=300;n<1200;n+=300){for(const [a,b] of [[project(n,0),project(n,1200)],[project(0,n),project(1200,n)]])add("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:"#84998a","stroke-opacity":.35,"stroke-dasharray":(4*unit)+" "+(5*unit),"stroke-width":unit});}
- for(const [i,label] of ["0, 0","1200, 0","1200, 1200","0, 1200"].entries()){const p=corners[i],anchor=i===0||i===3?"end":"start";add("text",{x:p.x+(i===0||i===3?-8*unit:8*unit),y:p.y+(i<2?18*unit:-8*unit),"text-anchor":anchor,fill:"#53665c","font-size":13*unit},label);}
+ add("polygon",{points:corners.map(pair).join(" "),fill:"none",stroke:"#84998a","stroke-width":1.5*unit});
+ for(const [i,label] of ["0, 0","1200, 0","1200, 1200","0, 1200"].entries()){
+  const p=corners[i],anchor=i===1?"start":i===3?"end":"middle";
+  add("text",{x:p.x+(i===1?10*unit:i===3?-10*unit:0),y:p.y+(i===0?22*unit:i===2?-10*unit:4*unit),"text-anchor":anchor,fill:"#53665c","font-size":12*unit},label);
+ }
  function marker(p,isTarget){
   if(!validMapPoint(p))return;
   const q=project(p.x,p.y),g=add("g",{transform:"translate("+q.x+" "+q.y+") scale("+unit+")"});const append=(tag,a,t)=>g.append(svgEl(tag,a,t));
-  const color=isTarget?"#a9342b":"#996b16";
+  const color=isTarget?"#ff9a91":"#f5d18a";
   append("title",{},(isTarget?"HandofGod":p.name)+" · "+p.x+", "+p.y);
-  append("circle",{r:isTarget?15:13,fill:"#ffffff",stroke:color,"stroke-width":2});
+  append("circle",{r:isTarget?15:13,fill:"#192722",stroke:color,"stroke-width":2});
   if(isTarget)append("path",{d:"M-7 -7L7 7M7 -7L-7 7",stroke:color,"stroke-width":4,"stroke-linecap":"round"});
-  else if(p.type==="castle")append("path",{d:"M-8 8V-5h3v-4h4v4h2v-4h4v4h3V8z M-2 8V3h4v5",fill:color,stroke:"#ffffff","stroke-width":.7});
+  else if(p.type==="castle")append("path",{d:"M-8 8V-5h3v-4h4v4h2v-4h4v4h3V8z M-2 8V3h4v5",fill:color,stroke:"#192722","stroke-width":.7});
   else append("path",{d:"M0 -7L7 0 0 7 -7 0z",fill:color});
   const offset=isTarget?22:-20,anchor=isTarget?"start":"end";
-  for(const [line,dy,font] of [[isTarget?"HandofGod":p.name,-3,13],[p.x+", "+p.y,13,11]])append("text",{x:offset,y:dy,"text-anchor":anchor,fill:color,"font-size":font,"font-weight":700,stroke:"#ffffff","stroke-width":3,"paint-order":"stroke"},line);
+  for(const [line,dy,font] of [[isTarget?"HandofGod":p.name,-3,13],[p.x+", "+p.y,13,11]])append("text",{x:offset,y:dy,"text-anchor":anchor,fill:color,"font-size":font,"font-weight":700,stroke:"#192722","stroke-width":3,"paint-order":"stroke"},line);
  }
  landmarks.forEach(p=>marker(p,false));if(validMapPoint(tacticalPos))marker(tacticalPos,true);
  byId("kingdomTarget").disabled=!validMapPoint(tacticalPos);byId("kingdomCastle").disabled=!landmarks.some(l=>l.type==="castle");
- put("kingdomMapStatus","Kingdom "+fmt(tacticalKingdom)+" · "+Math.round(1800/v.width*100)+"% zoom · "+(validMapPoint(tacticalPos)?coordText(tacticalPos):"Position unavailable"));
+ put("kingdomMapStatus","Kingdom "+fmt(tacticalKingdom)+" · "+Math.round(3700/v.width*100)+"% zoom · "+(validMapPoint(tacticalPos)?coordText(tacticalPos):"Position unavailable"));
 }
 let mapBound=false;
 function drawKingdomOverview(pos){
