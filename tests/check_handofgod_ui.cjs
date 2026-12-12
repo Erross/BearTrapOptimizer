@@ -17,3 +17,22 @@ assert.equal(evaluate('samePosition({x:612,y:1032,kingdom:2399},{x:612,y:1032,ki
 assert.equal(evaluate('samePosition({x:612,y:1032,kingdom:2399},{x:612,y:1032,kingdom:2400})'),false);
 assert(!/shield|burn_endtime/i.test(html+source),'Unsupported fields must not appear in the dashboard');
 console.log('HandofGod UI timestamp, power delta, identity and field checks passed.');
+
+const landmarks=JSON.parse(fs.readFileSync(path.join(root,'web/data/kingdom-landmarks.json'),'utf8'));
+assert.equal(landmarks.kingdom,2399);
+assert.equal(landmarks.landmarks[0].x,597);
+assert.equal(landmarks.landmarks[0].y,597);
+for(const [x,y] of [[0,0],[1200,1200],[7,1196],[597,597],[612,1032]]){
+ const projected=evaluate('kingdomProject('+x+','+y+')');
+ const inverse=evaluate('kingdomUnproject('+projected.x+','+projected.y+')');
+ assert.equal(inverse.x,x);assert.equal(inverse.y,y);
+}
+assert.equal(evaluate('kingdomProject(600,600).x'),0);
+assert.equal(evaluate('kingdomProject(600,600).y'),0);
+assert.equal(evaluate('validMapPoint({x:1201,y:600})'),false);
+assert.equal(evaluate('validMapPoint({x:7,y:1196})'),true);
+for(const id of ['kingdomZoomIn','kingdomZoomOut','kingdomFit','kingdomTarget','kingdomCastle','kingdomOverview'])assert(ids.has(id));
+assert.equal(evaluate('kingdomProject(612,1032).x'),12);
+assert.equal(evaluate('kingdomProject(612,1032).y'),-432);
+assert.equal(evaluate('kingdomProject(597,597).y'),3);
+console.log('North-up projection and confirmed castle landmark checks passed.');
