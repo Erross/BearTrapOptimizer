@@ -18,6 +18,23 @@
       "shield": "No shield",
       "zone": "Badlands",
       "tier": "TG2"
+    },
+    {
+      "source": "MightPulse",
+      "recorded_at": "2026-12-12T16:30:31.343710+00:00",
+      "observed_at": 1797091692.687552,
+      "age_seconds": 1340,
+      "fresh": true,
+      "name": "HandofGod",
+      "kingdom": 2399,
+      "power": 53689998,
+      "town_center_level": 42,
+      "vip": 8,
+      "x": 612,
+      "y": 1032,
+      "kills": 3635516,
+      "alliance": "HoG",
+      "governor_id": "389230710"
     }
   ]
 }
