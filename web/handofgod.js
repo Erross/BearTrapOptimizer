@@ -84,6 +84,7 @@ function renderTacticalMap(){
  // Terrain boundaries estimated from the supplied MightPulse screenshot.
  const zone=(lo,hi,color)=>add("polygon",{points:[[lo,lo],[hi,lo],[hi,hi],[lo,hi]].map(([x,y])=>pair(project(x,y))).join(" "),fill:color});
  zone(0,1200,"#59646c");zone(300,900,"#377554");zone(450,750,"#204f3a");
+ if(String(tacticalKingdom)==="2399")zone(552,647,"#927449");
  const step=v.width>1800?50:v.width>700?25:v.width>300?10:5;
  for(let n=step;n<1200;n+=step){
   for(const [a,b] of [[project(n,0),project(n,1200)],[project(0,n),project(1200,n)]]){
