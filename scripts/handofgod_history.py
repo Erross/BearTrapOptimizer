@@ -5,7 +5,7 @@ import math
 
 UID = "97262899"
 PATH = Path(__file__).resolve().parent.parent / "web/data/handofgod.json"
-FIELDS = ("nick_name", "kid", "power", "town_center_level", "vip", "x", "y", "kills", "shield_endtime", "burn_endtime")
+FIELDS = ("nick_name", "kid", "power", "town_center_level", "vip", "x", "y", "kills")
 
 def capture(client, history, now):
     from mightpulse_import import ImportBlocked
