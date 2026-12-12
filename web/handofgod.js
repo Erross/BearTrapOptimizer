@@ -30,21 +30,86 @@ function plot(id,points,{spatial=false,xLabel,yLabel}){
  add("polyline",{points:points.map(p=>x(p.x)+","+y(p.y)).join(" "),stroke:"#aab6be","stroke-width":2,fill:"none","stroke-dasharray":spatial?"5 5":"none"});
  points.forEach((p,i)=>{const last=i===points.length-1;const g=add("g",{});g.append(svgEl("title",{},p.label));if(last&&spatial){g.append(svgEl("circle",{cx:x(p.x),cy:y(p.y),r:16,fill:"none",stroke:"#e5bb72","stroke-width":1.5}));g.append(svgEl("path",{d:"M"+(x(p.x)-9)+" "+(y(p.y)-9)+"l18 18m0 -18l-18 18",stroke:"#e5bb72","stroke-width":4,"stroke-linecap":"round"}));}else{g.append(svgEl("circle",{cx:x(p.x),cy:y(p.y),r:last?6:3.5,fill:last?"#e5bb72":"#aab6be"}));}});
 }
-function drawKingdomOverview(pos){
- const svg=byId("kingdomOverview");svg.replaceChildren();
- const add=(tag,a,t)=>{const e=svgEl(tag,a,t);svg.append(e);return e;};
- const size=1200, left=42,top=20,edge=320;
- add("rect",{x:left,y:top,width:edge,height:edge,fill:"#18252b",stroke:"#71828b"});
- const x=n=>left+n/size*edge,y=n=>top+edge-n/size*edge;
- for(let n=0;n<=size;n+=300){add("line",{x1:x(n),x2:x(n),y1:top,y2:top+edge,stroke:"#34434d"});add("line",{x1:left,x2:left+edge,y1:y(n),y2:y(n),stroke:"#34434d"});add("text",{x:x(n),y:top+edge+17,"text-anchor":"middle",fill:"currentColor","font-size":10},n);add("text",{x:left-8,y:y(n)+3,"text-anchor":"end",fill:"currentColor","font-size":10},n);}
- if(!coords(pos)||pos.kingdom==null||pos.x<0||pos.x>size||pos.y<0||pos.y>size){add("text",{x:202,y:180,"text-anchor":"middle",fill:"currentColor","font-size":13},"No verified kingdom position");return;}
- const px=x(pos.x),py=y(pos.y);
- add("circle",{cx:px,cy:py,r:14,fill:"#10151a",stroke:"#ff9a91","stroke-width":2});
- add("path",{d:"M"+(px-7)+" "+(py-7)+"l14 14m0 -14l-14 14",stroke:"#ff9a91","stroke-width":4,"stroke-linecap":"round"});
- const anchor=px>left+edge*.58?"end":"start";
- add("text",{x:px+(anchor==="end"?-19:19),y:Math.max(top+15,py-16),"text-anchor":anchor,fill:"#f0eee6","font-size":12,"font-weight":700},"HandofGod");
- add("text",{x:px+(anchor==="end"?-19:19),y:Math.max(top+29,py-2),"text-anchor":anchor,fill:"#ff9a91","font-size":11},pos.x+", "+pos.y);
+// Schematic projection. The screenshot confirms a diamond grid, not exact orientation.
+const kingdomProject=(x,y)=>({x:x-y,y:x+y-1200});
+const kingdomUnproject=(u,v)=>({x:(u+v+1200)/2,y:(v+1200-u)/2});
+const fitMap=()=>({cx:0,cy:0,width:3600,height:2600});
+let tacticalView=fitMap(),tacticalPos=null,landmarks=[];
+let tacticalKingdom=null;
+const mapBounds=1200;
+const validMapPoint=p=>coords(p)&&p.x>=0&&p.x<=mapBounds&&p.y>=0&&p.y<=mapBounds;
+function adjustMapZoom(factor,anchor=null){
+ const v=tacticalView, width=Math.max(180,Math.min(5000,v.width*factor)),ratio=width/v.width;
+ const a=anchor||{x:v.cx,y:v.cy};
+ tacticalView={cx:a.x+(v.cx-a.x)*ratio,cy:a.y+(v.cy-a.y)*ratio,width,height:width*650/900};
+ renderTacticalMap();
 }
+function centerMap(p){if(!validMapPoint(p))return;const a=kingdomProject(p.x,p.y);tacticalView={cx:a.x,cy:a.y,width:900,height:650};renderTacticalMap();}
+function mapPointer(svg,event){
+ const matrix=svg.getScreenCTM();if(!matrix)return null;
+ const p=svg.createSVGPoint();p.x=event.clientX;p.y=event.clientY;return p.matrixTransform(matrix.inverse());
+}
+function bindTacticalMap(){
+ const svg=byId("kingdomOverview");let drag=null;const touches=new Map();let pinch=null;
+ svg.onwheel=e=>{e.preventDefault();adjustMapZoom(e.deltaY<0?.8:1.25,mapPointer(svg,e));};
+ svg.addEventListener("pointerdown",e=>{
+  if(e.button!==0&&e.pointerType!=="touch")return;
+  svg.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touches.size===2){const [a,b]=touches.values();pinch={distance:Math.hypot(a.x-b.x,a.y-b.y)};drag=null;}
+  else if(touches.size===1)drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+ });
+ svg.addEventListener("pointermove",e=>{
+  if(!touches.has(e.pointerId))return;
+  touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&touches.size===2){const [a,b]=touches.values(),distance=Math.hypot(a.x-b.x,a.y-b.y);if(distance>8&&pinch.distance>8){const anchor=mapPointer(svg,{clientX:(a.x+b.x)/2,clientY:(a.y+b.y)/2});adjustMapZoom(pinch.distance/distance,anchor);}pinch.distance=distance;return;}
+  if(!drag||drag.id!==e.pointerId)return;
+  const prev=mapPointer(svg,{clientX:drag.x,clientY:drag.y}),next=mapPointer(svg,e);if(prev&&next){tacticalView.cx+=prev.x-next.x;tacticalView.cy+=prev.y-next.y;renderTacticalMap();}drag.x=e.clientX;drag.y=e.clientY;
+ });
+ const end=e=>{touches.delete(e.pointerId);drag=null;pinch=null;if(touches.size===1){const [id,p]=touches.entries().next().value;drag={id,x:p.x,y:p.y};}};
+ svg.addEventListener("pointerup",end);svg.addEventListener("pointercancel",end);svg.addEventListener("lostpointercapture",end);
+ svg.addEventListener("keydown",e=>{const step=tacticalView.width*.09;const moves={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]};if(moves[e.key]){e.preventDefault();tacticalView.cx+=moves[e.key][0];tacticalView.cy+=moves[e.key][1];renderTacticalMap();}else if(["+","=","-"].includes(e.key)){e.preventDefault();adjustMapZoom(e.key==="-"?1.25:.8);}});
+ byId("kingdomZoomIn").onclick=()=>adjustMapZoom(.8);
+ byId("kingdomZoomOut").onclick=()=>adjustMapZoom(1.25);
+ byId("kingdomFit").onclick=()=>{tacticalView=fitMap();renderTacticalMap();};
+ byId("kingdomTarget").onclick=()=>centerMap(tacticalPos);
+ byId("kingdomCastle").onclick=()=>centerMap(landmarks.find(l=>l.type==="castle"));
+}
+function renderTacticalMap(){
+ const svg=byId("kingdomOverview"),v=tacticalView;svg.setAttribute("viewBox",[v.cx-v.width/2,v.cy-v.height/2,v.width,v.height].join(" "));svg.replaceChildren();
+ const add=(tag,a,t)=>{const e=svgEl(tag,a,t);svg.append(e);return e;};
+ const project=(x,y)=>kingdomProject(x,y);
+ const pair=p=>p.x+","+p.y;
+ const corners=[[0,0],[1200,0],[1200,1200],[0,1200]].map(([x,y])=>project(x,y));
+ const unit=v.width/900;
+ add("polygon",{points:corners.map(pair).join(" "),fill:"#26363b",stroke:"#95a5ac","stroke-width":2*unit});
+ const step=v.width>1800?100:v.width>700?50:v.width>300?25:10;
+ for(let n=step;n<1200;n+=step){for(const [a,b] of [[project(n,0),project(n,1200)],[project(0,n),project(1200,n)]])add("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:n%300===0?"#60747d":"#3e5058","stroke-width":(n%300===0?1.25:.65)*unit});}
+ for(const [i,label] of ["0, 0","1200, 0","1200, 1200","0, 1200"].entries()){const p=corners[i],anchor=i===1?"start":i===3?"end":"middle";add("text",{x:p.x+(i===1?10*unit:i===3?-10*unit:0),y:p.y+(i===0?-12*unit:i===2?24*unit:4*unit),"text-anchor":anchor,fill:"#a8b5bd","font-size":13*unit},label);}
+ function marker(p,isTarget){
+  if(!validMapPoint(p))return;
+  const q=project(p.x,p.y),g=add("g",{transform:"translate("+q.x+" "+q.y+") scale("+unit+")"});const append=(tag,a,t)=>g.append(svgEl(tag,a,t));
+  const color=isTarget?"#ff9a91":"#e5bb72";
+  append("title",{},(isTarget?"HandofGod":p.name)+" · "+p.x+", "+p.y);
+  append("circle",{r:isTarget?15:13,fill:"#10151a",stroke:color,"stroke-width":2});
+  if(isTarget)append("path",{d:"M-7 -7L7 7M7 -7L-7 7",stroke:color,"stroke-width":4,"stroke-linecap":"round"});
+  else if(p.type==="castle")append("path",{d:"M-8 8V-5h3v-4h4v4h2v-4h4v4h3V8z M-2 8V3h4v5",fill:color,stroke:"#10151a","stroke-width":.7});
+  else append("path",{d:"M0 -7L7 0 0 7 -7 0z",fill:color});
+  const offset=isTarget?22:-20,anchor=isTarget?"start":"end";
+  for(const [line,dy,font] of [[isTarget?"HandofGod":p.name,-3,13],[p.x+", "+p.y,13,11]])append("text",{x:offset,y:dy,"text-anchor":anchor,fill:color,"font-size":font,"font-weight":700,stroke:"#10151a","stroke-width":3,"paint-order":"stroke"},line);
+ }
+ landmarks.forEach(p=>marker(p,false));if(validMapPoint(tacticalPos))marker(tacticalPos,true);
+ byId("kingdomTarget").disabled=!validMapPoint(tacticalPos);byId("kingdomCastle").disabled=!landmarks.some(l=>l.type==="castle");
+ put("kingdomMapStatus","Kingdom "+fmt(tacticalKingdom)+" · "+Math.round(3600/v.width*100)+"% zoom · "+(validMapPoint(tacticalPos)?coordText(tacticalPos):"Position unavailable"));
+}
+let mapBound=false;
+function drawKingdomOverview(pos){
+ const kid=pos?.kingdom??null;
+ if(kid!==tacticalKingdom)tacticalView=fitMap();
+ tacticalKingdom=kid;tacticalPos=kid!=null?pos:null;
+ landmarks=landmarkData&&String(landmarkData.kingdom)===String(kid)?landmarkData.landmarks.filter(validMapPoint):[];
+ if(!mapBound){bindTacticalMap();mapBound=true;}renderTacticalMap();
+}
+let landmarkData=null;
 let rows=[],data;
 const put=(id,value)=>{byId(id).textContent=value;};
 const kingdomKey=r=>r.kingdom==null?"unknown":String(r.kingdom);
@@ -69,5 +134,5 @@ function render(){
  const mapLink=byId("kingdomMapLink");if(pos&&Number.isInteger(pos.kingdom)&&pos.kingdom>0){mapLink.href="https://www.mightpulse.com/map?kid="+pos.kingdom;mapLink.hidden=false;}else mapLink.hidden=true;
  movement();powerChart();history();byId("report").hidden=false;
 }
-async function load(){const btn=byId("reload");btn.disabled=true;try{const response=await fetch("./data/handofgod.json",{cache:"no-store"});if(!response.ok)throw Error("Snapshot unavailable");data=await response.json();if(data.uid!=="97262899"||!Array.isArray(data.observations)||!data.observations.length)throw Error("No observations");rows=[...data.observations].sort((a,b)=>recordTime(a)-recordTime(b));render();}catch{byId("status").dataset.state="error";put("status","Unable to reload saved observations. "+(rows.length?"Previous report retained.":"Try reloading."));}finally{btn.disabled=false;}}
+async function load(){const btn=byId("reload");btn.disabled=true;try{const response=await fetch("./data/handofgod.json",{cache:"no-store"});if(!response.ok)throw Error("Snapshot unavailable");data=await response.json();try{const lr=await fetch("./data/kingdom-landmarks.json",{cache:"no-store"});if(lr.ok){const ld=await lr.json();if(ld.version===1&&Array.isArray(ld.landmarks))landmarkData=ld;}}catch{/* map remains usable without landmarks */}if(data.uid!=="97262899"||!Array.isArray(data.observations)||!data.observations.length)throw Error("No observations");rows=[...data.observations].sort((a,b)=>recordTime(a)-recordTime(b));render();}catch{byId("status").dataset.state="error";put("status","Unable to reload saved observations. "+(rows.length?"Previous report retained.":"Try reloading."));}finally{btn.disabled=false;}}
 byId("reload").onclick=load;byId("kingdomFilter").onchange=movement;byId("powerRange").onchange=powerChart;byId("historyFilter").onchange=history;load();
