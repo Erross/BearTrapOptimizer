@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "governor_id": "441730459",
+  "observations": [
+    {
+      "source": "user screenshot (provider profile marked 3 days old)",
+      "recorded_at": "2026-12-12",
+      "observed_at": null,
+      "name": "Reign",
+      "kingdom": 2399,
+      "alliance": "HoG",
+      "x": 769,
+      "y": 719,
+      "power": 16800000,
+      "power_approximate": true,
+      "town_center_level": 23,
+      "governor_id": "441730459"
+    }
+  ]
+}

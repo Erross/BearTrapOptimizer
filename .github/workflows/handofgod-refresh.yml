@@ -41,7 +41,7 @@ jobs:
       - name: Note unsuccessful map preflight
         if: steps.map_preflight.outcome == 'failure'
         run: |
-          echo "::warning::Map refresh failed or is pending; continuing to single-player API lookup. Coordinates may be cached."
+          echo "::warning::Map refresh failed or is pending; continuing to two-character API lookup. Coordinates may be cached."
           echo "Map refresh not confirmed; rely on the provider observation timestamp." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always() && (github.event_name == 'schedule' || inputs.refresh_map)
@@ -56,7 +56,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git pull --ff-only origin main
           git rev-parse HEAD > /tmp/hog-before
-      - name: Refresh fixed player only
+      - name: Refresh both fixed characters
         env:
           MIGHTPULSE_API_KEY: ${{ secrets.MIGHTPULSE_API_KEY }}
           MIGHTPULSE_SCHEDULE: ${{ github.event.schedule }}
@@ -64,7 +64,7 @@ jobs:
       - name: Check for changed observations
         id: result
         run: |
-          if git diff --quiet "$(cat /tmp/hog-before)" HEAD -- web/data/handofgod.json; then
+          if git diff --quiet "$(cat /tmp/hog-before)" HEAD -- web/data/handofgod.json web/data/handofgod-alt.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
