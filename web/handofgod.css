@@ -5,3 +5,5 @@
 
 /* Use the same navigation and theme tokens as the other public pages. */
 .shell{width:100%;max-width:1400px}.shell .app-nav{padding:16px 0 20px;margin:0 0 22px}.shell .app-brand{color:var(--green);font-size:14px;letter-spacing:-.4px}.shell .app-nav-links{gap:6px}.shell .app-nav-links a{color:var(--green)}.shell .app-nav-links a[aria-current=page]{color:white;background:var(--green)}.shell .panel{margin-top:0}.shell .log{margin-top:14px}.range select{width:auto}.shell .eyebrow{color:var(--muted)}.shell .crest{color:var(--green)}.map-footer span:first-child{color:var(--green)}@media(max-width:850px){.shell .app-nav{display:block}.shell .app-nav-links{margin:0}}@media(max-width:600px){.shell .app-nav-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.tactical-frame{background:#f4f5ef}.tactical-frame svg{height:clamp(380px,66vw,760px)}@media(max-width:580px){.tactical-frame svg{height:420px}}
