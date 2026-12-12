@@ -1,0 +1,23 @@
+{
+  "schema": "handofgod-observations",
+  "version": 1,
+  "uid": "97262899",
+  "observations": [
+    {
+      "source": "user screenshot",
+      "recorded_at": "2026-12-12",
+      "observed_at": null,
+      "name": "HandofGod",
+      "alliance": "HoG",
+      "kingdom": null,
+      "x": 612,
+      "y": 1032,
+      "power": 53700000,
+      "power_approximate": true,
+      "town_center_level": 42,
+      "shield": "No shield",
+      "zone": "Badlands",
+      "tier": "TG2"
+    }
+  ]
+}

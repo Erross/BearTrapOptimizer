@@ -341,7 +341,8 @@ def refresh(policy: Policy, client: Client, previous: dict, selected: list[str],
 
 
 def execute(raw_policy: dict, env: dict, ledger: dict, previous: dict, now: datetime,
-            persist_reservation, transport=http_json, clock=time.monotonic, sleep=time.sleep):
+            persist_reservation, transport=http_json, clock=time.monotonic, sleep=time.sleep,
+            extra_observation=None):
     authorize(env)
     policy = Policy.read(raw_policy)
     key = env.get("MIGHTPULSE_API_KEY", "")
@@ -365,10 +366,17 @@ def execute(raw_policy: dict, env: dict, ledger: dict, previous: dict, now: date
     maximum = 1 + (len(selected) if selected else policy.max_members) + int(
         policy.include_troop_power_board
     )
+    maximum += int(extra_observation is not None)
     reservation = reserve_budget(ledger, policy, env, now, maximum)
     persist_reservation(reservation)
     client = Client(key, maximum, policy.calls_per_minute, transport, clock, sleep)
-    return refresh(policy, client, previous, selected, now)
+    snapshot = refresh(policy, client, previous, selected, now)
+    if extra_observation is not None:
+        try:
+            extra_observation(client, now)
+        except Exception:
+            print('HandofGod observation unavailable; continuing alliance publication.', file=sys.stderr)
+    return snapshot
 
 
 def read_json(path: Path, default):
@@ -406,14 +414,22 @@ def main():
         def persist(value):
             write_json(LEDGER_PATH, value)
             publish_file(LEDGER_PATH, "Reserve bounded owner-only MightPulse refresh budget")
+        from handofgod_history import capture as capture_handofgod, PATH as handofgod_path
+        extra_paths = []
+        def observe(client, now):
+            previous = read_json(handofgod_path, {})
+            updated = redact(capture_handofgod(client, previous, now), client.key)
+            if updated != previous:
+                write_json(handofgod_path, updated)
+                extra_paths.append(handofgod_path)
         snapshot = execute(
             read_json(POLICY_PATH, {}), dict(os.environ), read_json(LEDGER_PATH, {}),
-            read_json(SNAPSHOT_PATH, {}), datetime.now(timezone.utc), persist,
+            read_json(SNAPSHOT_PATH, {}), datetime.now(timezone.utc), persist, extra_observation=observe,
         )
         write_json(SNAPSHOT_PATH, snapshot)
         from alliance_history import capture
         history_paths = capture(snapshot)
-        publish_files([SNAPSHOT_PATH, *history_paths], "Update alliance observations and player history")
+        publish_files([SNAPSHOT_PATH, *history_paths, *extra_paths], "Update alliance observations and player history")
         print(f"Snapshot saved: {len(snapshot['members'])} members; "
               f"{snapshot['upstream_requests']} provider calls.")
     except ImportBlocked as error:
