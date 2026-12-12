@@ -32,4 +32,7 @@ assert.equal(evaluate('kingdomProject(600,600).y'),0);
 assert.equal(evaluate('validMapPoint({x:1201,y:600})'),false);
 assert.equal(evaluate('validMapPoint({x:7,y:1196})'),true);
 for(const id of ['kingdomZoomIn','kingdomZoomOut','kingdomFit','kingdomTarget','kingdomCastle','kingdomOverview'])assert(ids.has(id));
-console.log('Diamond projection and confirmed castle landmark checks passed.');
+assert.equal(evaluate('kingdomProject(612,1032).x'),12);
+assert.equal(evaluate('kingdomProject(612,1032).y'),-432);
+assert.equal(evaluate('kingdomProject(597,597).y'),3);
+console.log('North-up projection and confirmed castle landmark checks passed.');
