@@ -30,6 +30,21 @@ function plot(id,points,{spatial=false,xLabel,yLabel}){
  add("polyline",{points:points.map(p=>x(p.x)+","+y(p.y)).join(" "),stroke:"#aab6be","stroke-width":2,fill:"none","stroke-dasharray":spatial?"5 5":"none"});
  points.forEach((p,i)=>{const last=i===points.length-1;const g=add("g",{});g.append(svgEl("title",{},p.label));if(last&&spatial){g.append(svgEl("circle",{cx:x(p.x),cy:y(p.y),r:16,fill:"none",stroke:"#e5bb72","stroke-width":1.5}));g.append(svgEl("path",{d:"M"+(x(p.x)-9)+" "+(y(p.y)-9)+"l18 18m0 -18l-18 18",stroke:"#e5bb72","stroke-width":4,"stroke-linecap":"round"}));}else{g.append(svgEl("circle",{cx:x(p.x),cy:y(p.y),r:last?6:3.5,fill:last?"#e5bb72":"#aab6be"}));}});
 }
+function drawKingdomOverview(pos){
+ const svg=byId("kingdomOverview");svg.replaceChildren();
+ const add=(tag,a,t)=>{const e=svgEl(tag,a,t);svg.append(e);return e;};
+ const size=1200, left=42,top=20,edge=320;
+ add("rect",{x:left,y:top,width:edge,height:edge,fill:"#18252b",stroke:"#71828b"});
+ const x=n=>left+n/size*edge,y=n=>top+edge-n/size*edge;
+ for(let n=0;n<=size;n+=300){add("line",{x1:x(n),x2:x(n),y1:top,y2:top+edge,stroke:"#34434d"});add("line",{x1:left,x2:left+edge,y1:y(n),y2:y(n),stroke:"#34434d"});add("text",{x:x(n),y:top+edge+17,"text-anchor":"middle",fill:"currentColor","font-size":10},n);add("text",{x:left-8,y:y(n)+3,"text-anchor":"end",fill:"currentColor","font-size":10},n);}
+ if(!coords(pos)||pos.kingdom==null||pos.x<0||pos.x>size||pos.y<0||pos.y>size){add("text",{x:202,y:180,"text-anchor":"middle",fill:"currentColor","font-size":13},"No verified kingdom position");return;}
+ const px=x(pos.x),py=y(pos.y);
+ add("circle",{cx:px,cy:py,r:14,fill:"#10151a",stroke:"#ff9a91","stroke-width":2});
+ add("path",{d:"M"+(px-7)+" "+(py-7)+"l14 14m0 -14l-14 14",stroke:"#ff9a91","stroke-width":4,"stroke-linecap":"round"});
+ const anchor=px>left+edge*.58?"end":"start";
+ add("text",{x:px+(anchor==="end"?-19:19),y:Math.max(top+15,py-16),"text-anchor":anchor,fill:"#f0eee6","font-size":12,"font-weight":700},"HandofGod");
+ add("text",{x:px+(anchor==="end"?-19:19),y:Math.max(top+29,py-2),"text-anchor":anchor,fill:"#ff9a91","font-size":11},pos.x+", "+pos.y);
+}
 let rows=[],data;
 const put=(id,value)=>{byId(id).textContent=value;};
 const kingdomKey=r=>r.kingdom==null?"unknown":String(r.kingdom);
@@ -50,6 +65,7 @@ function render(){
  byId("metrics").replaceChildren();metric("Town Center",latest.town_center_level);metric("VIP",latest.vip);metric("Recorded kills",latest.kills);metric("MightPulse UID",data.uid);
  const copy=byId("copy");copy.disabled=!pos;copy.onclick=async()=>{try{await navigator.clipboard.writeText(coordText(pos));put("copyStatus","Coordinates copied");}catch{put("copyStatus",coordText(pos));}};
  const k=byId("kingdomFilter");k.replaceChildren();for(const key of [...new Set(rows.filter(coords).map(kingdomKey))]){const option=document.createElement("option");option.value=key;option.textContent=key==="unknown"?"Unknown kingdom":key;k.append(option);}if(pos)k.value=kingdomKey(pos);
+ drawKingdomOverview(pos);
  const mapLink=byId("kingdomMapLink");if(pos&&Number.isInteger(pos.kingdom)&&pos.kingdom>0){mapLink.href="https://www.mightpulse.com/map?kid="+pos.kingdom;mapLink.hidden=false;}else mapLink.hidden=true;
  movement();powerChart();history();byId("report").hidden=false;
 }
