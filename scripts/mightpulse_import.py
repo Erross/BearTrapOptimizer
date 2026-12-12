@@ -71,7 +71,7 @@ def authorize(env: dict, scope="alliance") -> None:
         raise ImportBlocked("Only the repository owner's main-branch refresh is allowed.")
     event = env.get("GITHUB_EVENT_NAME")
     if event not in {"workflow_dispatch", "schedule"} or (
-        event == "schedule" and env.get("MIGHTPULSE_SCHEDULE") != ("17 * * * *" if scope == "hog" else "30 13,23 * * *")
+        event == "schedule" and env.get("MIGHTPULSE_SCHEDULE") != ("23 * * * *" if scope == "hog" else "30 13,23 * * *")
     ):
         raise ImportBlocked("Only manual refreshes or the approved schedule are allowed.")
     if not re.fullmatch(r"\d+", env.get("GITHUB_RUN_ID", "")) or not re.fullmatch(
