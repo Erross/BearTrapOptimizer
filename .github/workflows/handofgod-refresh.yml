@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       refresh_map:
-        description: "Request kingdom map refresh first (optional)"
+        description: "Request kingdom map refresh before lookup (uncheck for API-only)"
         type: boolean
-        default: false
+        default: true
 concurrency:
   group: owner-only-mightpulse-refresh
   cancel-in-progress: false
@@ -28,15 +28,28 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m unittest discover -s tests -v
-      - name: Install optional map dependencies
-        if: github.event_name == 'workflow_dispatch' && inputs.refresh_map
+      - name: Install map refresh dependencies
+        if: github.event_name == 'schedule' || inputs.refresh_map
         run: |
           python -m pip install -r scripts/requirements-map-refresh.txt
           python -m playwright install --with-deps chromium
-      - name: Optional map refresh
-        if: github.event_name == 'workflow_dispatch' && inputs.refresh_map
+      - name: Refresh kingdom map and wait five minutes
+        id: map_preflight
+        if: github.event_name == 'schedule' || inputs.refresh_map
         continue-on-error: true
         run: python scripts/mightpulse_map_refresh.py
+      - name: Note unsuccessful map preflight
+        if: steps.map_preflight.outcome == 'failure'
+        run: |
+          echo "::warning::Map refresh failed or is pending; continuing to single-player API lookup. Coordinates may be cached."
+          echo "Map refresh not confirmed; rely on the provider observation timestamp." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && (github.event_name == 'schedule' || inputs.refresh_map)
+        with:
+          name: hog-kingdom-map-refresh
+          path: artifacts/mightpulse-map/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Configure snapshot author
         run: |
           git config user.name "github-actions[bot]"
