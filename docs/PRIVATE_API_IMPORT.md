@@ -69,7 +69,7 @@ cannot be changed through workflow inputs or the public app.
 - The workflow and Python importer both check owner, repository and main branch.
 - Scheduled imports also check the exact approved cron expression. Manual owner
   dispatch remains available; forks and other event types remain blocked.
-- Full refresh reserves at most 102 requests for 100 profiles and one board.
+- Full refresh reserves at most 103 requests for 100 profiles, one board and the fixed HandofGod observation.
 - Starts are paced at at most 50 requests/minute with five concurrent lookups.
 - One-hour cooldown and a 500-request/day UTC application budget are enforced.
 - The complete upper-bound reservation is committed and pushed before any
@@ -104,7 +104,7 @@ are retained as a workflow artifact for seven days.
 The map job and the API import are separate jobs. The importer checks out current
 main after the five-minute preflight, so it does not write a five-minute-old
 checkout over newer code. An API failure does not erase the last good snapshot.
-Two full daily imports reserve at most 204 calls, within the unchanged 500/day
+Two full daily imports reserve at most 206 calls, within the unchanged 500/day
 application cap. Other use of the same API key is outside this ledger.
 
 GitHub may delay/drop scheduled jobs under load and can disable a public repo's
@@ -161,3 +161,7 @@ the import and Pages publication succeeded. The one-time recovery grant was
 cleared after use; the failed and successful reservations remain charged.
 
 Live export verification on 2026-10-14: the owner refresh saved 100 members using 102 provider requests. Requested top-level sections were retained for 100 hero responses, 100 ranking responses and 100 governor-gear responses. Main-page CSV and JSON downloads were verified against the saved roster; unavailable/hidden values remain provider observations rather than simulated estimates.
+
+## HandofGod observations
+
+The existing owner-only import also attempts one public in-game profile observation using fixed MightPulse UID 97262899 and explicit `id_type=uid`. It shares the durable quota reservation and rate limit; failures do not block alliance publication. The public page `handofgod.html` reads `web/data/handofgod.json` without API calls. Cached timestamps are deduplicated. The initial screenshot has unknown cache time and approximate power; kingdom is unverified. Later observations store allowlisted base fields only. Coordinate changes are observed snapshots, not continuous routes. No separate hourly schedule is enabled. History is public and accumulates in the repository.
