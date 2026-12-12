@@ -30,10 +30,10 @@ function plot(id,points,{spatial=false,xLabel,yLabel}){
  add("polyline",{points:points.map(p=>x(p.x)+","+y(p.y)).join(" "),stroke:"#aab6be","stroke-width":2,fill:"none","stroke-dasharray":spatial?"5 5":"none"});
  points.forEach((p,i)=>{const last=i===points.length-1;const g=add("g",{});g.append(svgEl("title",{},p.label));if(last&&spatial){g.append(svgEl("circle",{cx:x(p.x),cy:y(p.y),r:16,fill:"none",stroke:"#e5bb72","stroke-width":1.5}));g.append(svgEl("path",{d:"M"+(x(p.x)-9)+" "+(y(p.y)-9)+"l18 18m0 -18l-18 18",stroke:"#e5bb72","stroke-width":4,"stroke-linecap":"round"}));}else{g.append(svgEl("circle",{cx:x(p.x),cy:y(p.y),r:last?6:3.5,fill:last?"#e5bb72":"#aab6be"}));}});
 }
-// Schematic projection. The screenshot confirms a diamond grid, not exact orientation.
-const kingdomProject=(x,y)=>({x:x-y,y:x+y-1200});
-const kingdomUnproject=(u,v)=>({x:(u+v+1200)/2,y:(v+1200-u)/2});
-const fitMap=()=>({cx:0,cy:0,width:3600,height:2600});
+// North-up coordinate overview calibrated to the reported target position.
+const kingdomProject=(x,y)=>({x:x-600,y:600-y});
+const kingdomUnproject=(u,v)=>({x:u+600,y:600-v});
+const fitMap=()=>({cx:0,cy:0,width:1800,height:1300});
 let tacticalView=fitMap(),tacticalPos=null,landmarks=[];
 let tacticalKingdom=null;
 const mapBounds=1200;
@@ -84,7 +84,7 @@ function renderTacticalMap(){
  add("polygon",{points:corners.map(pair).join(" "),fill:"#26363b",stroke:"#95a5ac","stroke-width":2*unit});
  const step=v.width>1800?100:v.width>700?50:v.width>300?25:10;
  for(let n=step;n<1200;n+=step){for(const [a,b] of [[project(n,0),project(n,1200)],[project(0,n),project(1200,n)]])add("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:n%300===0?"#60747d":"#3e5058","stroke-width":(n%300===0?1.25:.65)*unit});}
- for(const [i,label] of ["0, 0","1200, 0","1200, 1200","0, 1200"].entries()){const p=corners[i],anchor=i===1?"start":i===3?"end":"middle";add("text",{x:p.x+(i===1?10*unit:i===3?-10*unit:0),y:p.y+(i===0?-12*unit:i===2?24*unit:4*unit),"text-anchor":anchor,fill:"#a8b5bd","font-size":13*unit},label);}
+ for(const [i,label] of ["0, 0","1200, 0","1200, 1200","0, 1200"].entries()){const p=corners[i],anchor=i===0||i===3?"end":"start";add("text",{x:p.x+(i===0||i===3?-8*unit:8*unit),y:p.y+(i<2?18*unit:-8*unit),"text-anchor":anchor,fill:"#a8b5bd","font-size":13*unit},label);}
  function marker(p,isTarget){
   if(!validMapPoint(p))return;
   const q=project(p.x,p.y),g=add("g",{transform:"translate("+q.x+" "+q.y+") scale("+unit+")"});const append=(tag,a,t)=>g.append(svgEl(tag,a,t));
@@ -99,7 +99,7 @@ function renderTacticalMap(){
  }
  landmarks.forEach(p=>marker(p,false));if(validMapPoint(tacticalPos))marker(tacticalPos,true);
  byId("kingdomTarget").disabled=!validMapPoint(tacticalPos);byId("kingdomCastle").disabled=!landmarks.some(l=>l.type==="castle");
- put("kingdomMapStatus","Kingdom "+fmt(tacticalKingdom)+" · "+Math.round(3600/v.width*100)+"% zoom · "+(validMapPoint(tacticalPos)?coordText(tacticalPos):"Position unavailable"));
+ put("kingdomMapStatus","Kingdom "+fmt(tacticalKingdom)+" · "+Math.round(1800/v.width*100)+"% zoom · "+(validMapPoint(tacticalPos)?coordText(tacticalPos):"Position unavailable"));
 }
 let mapBound=false;
 function drawKingdomOverview(pos){
