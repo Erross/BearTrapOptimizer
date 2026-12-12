@@ -32,3 +32,17 @@ class HourlyHandofGodTests(unittest.TestCase):
         self.assertEqual(reservations[0]["reserved_calls"],1)
         self.assertEqual(calls,["/players/97262899?id_type=uid&include=base"])
         self.assertEqual(result["observations"][0]["x"],612)
+
+    def test_two_character_refresh(self):
+        reservations=[]
+        calls=[]
+        def transport(path,key):
+            self.assertEqual(reservations[0]["reserved_calls"],2)
+            calls.append(path)
+            if "441730459" in path:
+                return {"cached_at":123,"player":{"governor_id":441730459,"nick_name":"Renamed","x":769,"y":719}}
+            return {"cached_at":123,"player":{"uid":97262899,"x":612,"y":1032}}
+        main,alt=execute(owner_env(),policy(),{},{"uid":"97262899","version":1,"observations":[]},NOW,reservations.append,transport,alt_history={"governor_id":"441730459","version":1,"observations":[]})
+        self.assertEqual(len(calls),2)
+        self.assertEqual(alt["observations"][0]["name"],"Renamed")
+        self.assertEqual(main["observations"][0]["x"],612)
