@@ -35,6 +35,23 @@
       "kills": 3635516,
       "alliance": "HoG",
       "governor_id": "389230710"
+    },
+    {
+      "source": "MightPulse",
+      "recorded_at": "2026-12-12T18:48:27.650093+00:00",
+      "observed_at": 1797094151.429746,
+      "age_seconds": 7158,
+      "fresh": false,
+      "name": "HandofGod",
+      "kingdom": 2399,
+      "power": 45455397,
+      "town_center_level": 42,
+      "vip": 8,
+      "x": 753,
+      "y": 715,
+      "kills": 3647780,
+      "alliance": "HoG",
+      "governor_id": "389230710"
     }
   ]
 }
