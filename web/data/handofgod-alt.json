@@ -15,6 +15,23 @@
       "power_approximate": true,
       "town_center_level": 23,
       "governor_id": "441730459"
+    },
+    {
+      "source": "MightPulse",
+      "recorded_at": "2026-12-12T18:48:27.650093+00:00",
+      "observed_at": 1797098397.8292284,
+      "age_seconds": 2913,
+      "fresh": true,
+      "governor_id": "441730459",
+      "name": "Reign",
+      "kingdom": 2399,
+      "power": 16830511,
+      "town_center_level": 23,
+      "vip": 4,
+      "x": 769,
+      "y": 719,
+      "kills": 6113,
+      "alliance": "HoG"
     }
   ]
 }
