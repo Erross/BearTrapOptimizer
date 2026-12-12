@@ -82,8 +82,19 @@ function renderTacticalMap(){
  const corners=[[0,0],[1200,0],[1200,1200],[0,1200]].map(([x,y])=>project(x,y));
  const unit=v.width/900;
  add("polygon",{points:corners.map(pair).join(" "),fill:"#26363b",stroke:"#95a5ac","stroke-width":2*unit});
- const step=v.width>1800?100:v.width>700?50:v.width>300?25:10;
- for(let n=step;n<1200;n+=step){for(const [a,b] of [[project(n,0),project(n,1200)],[project(0,n),project(1200,n)]])add("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:n%300===0?"#60747d":"#3e5058","stroke-width":(n%300===0?1.25:.65)*unit});}
+ // Isometric tile styling is independent of the north-up coordinate transform.
+ // Clip diagonal tile lines to the actual provisional coordinate extent.
+ const defs=add("defs",{}),clip=svgEl("clipPath",{id:"kingdom-grid-clip"});
+ clip.append(svgEl("polygon",{points:corners.map(pair).join(" ")}));defs.append(clip);
+ const grid=add("g",{"clip-path":"url(#kingdom-grid-clip)"});
+ const step=v.width>1400?100:v.width>700?50:v.width>300?25:10;
+ for(let n=-1800;n<=1800;n+=step){
+  for(const sign of [-1,1]){
+   grid.append(svgEl("line",{x1:-1200,y1:n-sign*600,x2:1200,y2:n+sign*600,stroke:"#445860","stroke-width":.8*unit}));
+  }
+ }
+ // Faint coordinate guides distinguish actual X/Y axes from decorative tiles.
+ for(let n=300;n<1200;n+=300){for(const [a,b] of [[project(n,0),project(n,1200)],[project(0,n),project(1200,n)]])add("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:"#95a5ac","stroke-opacity":.35,"stroke-dasharray":(4*unit)+" "+(5*unit),"stroke-width":unit});}
  for(const [i,label] of ["0, 0","1200, 0","1200, 1200","0, 1200"].entries()){const p=corners[i],anchor=i===0||i===3?"end":"start";add("text",{x:p.x+(i===0||i===3?-8*unit:8*unit),y:p.y+(i<2?18*unit:-8*unit),"text-anchor":anchor,fill:"#a8b5bd","font-size":13*unit},label);}
  function marker(p,isTarget){
   if(!validMapPoint(p))return;
