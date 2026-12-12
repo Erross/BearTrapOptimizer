@@ -43,6 +43,9 @@ assert.equal(evaluate('kingdomProject(1200,0).x'),1200);
 console.log('Isometric projection and confirmed castle landmark checks passed.');
 
 for(const id of ['movementZoomIn','movementZoomOut','movementFit','movementTarget','map'])assert(ids.has(id));
-assert(source.includes('renderKingdomMap("map",movementView,movementKingdom,movementPoints,landmarksFor(movementKingdom))'));
+assert(source.includes('renderKingdomMap("map",movementView,movementKingdom,movementPoints,landmarksFor(movementKingdom),'));
 assert(source.includes('renderKingdomMap("kingdomOverview",v,tacticalKingdom'));
 console.log('Both HoG maps use the shared terrain renderer.');
+
+assert.equal(evaluate('altRows=[{name:"Reign"},{name:"NewName"}];altLabel()'),'HoG Alt: NewName');
+for(const id of ['altName','altDetails','altCoords','altTime','altCopy','altCenter','altCopyStatus'])assert(ids.has(id));
