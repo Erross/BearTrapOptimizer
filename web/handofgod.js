@@ -25,10 +25,10 @@ function plot(id,points,{spatial=false,xLabel,yLabel}){
  if(spatial){const scale=Math.min(w/Math.max(maxX-minX,20),h/Math.max(maxY-minY,20))*.82;const cx=(minX+maxX)/2,cy=(minY+maxY)/2;minX=cx-w/(2*scale);maxX=cx+w/(2*scale);minY=cy-h/(2*scale);maxY=cy+h/(2*scale);}
  else{const px=Math.max((maxX-minX)*.06,3600000),py=Math.max((maxY-minY)*.15,maxY*.005,1);minX-=px;maxX+=px;minY=Math.max(0,minY-py);maxY+=py;}
  const x=v=>left+(v-minX)/(maxX-minX)*w,y=v=>bottom-(v-minY)/(maxY-minY)*h;
- for(let i=0;i<=4;i++){const vx=minX+(maxX-minX)*i/4,vy=minY+(maxY-minY)*i/4;add("line",{x1:x(vx),x2:x(vx),y1:top,y2:bottom,stroke:"#34434d"});add("line",{x1:left,x2:right,y1:y(vy),y2:y(vy),stroke:"#34434d"});add("text",{x:x(vx),y:bottom+18,"text-anchor":"middle",fill:"currentColor","font-size":11},spatial?Math.round(vx):new Date(vx).toLocaleDateString(undefined,{month:"short",day:"numeric"}));add("text",{x:left-8,y:y(vy)+4,"text-anchor":"end",fill:"currentColor","font-size":11},spatial?Math.round(vy):compact(vy));}
+ for(let i=0;i<=4;i++){const vx=minX+(maxX-minX)*i/4,vy=minY+(maxY-minY)*i/4;add("line",{x1:x(vx),x2:x(vx),y1:top,y2:bottom,stroke:"#dce4db"});add("line",{x1:left,x2:right,y1:y(vy),y2:y(vy),stroke:"#dce4db"});add("text",{x:x(vx),y:bottom+18,"text-anchor":"middle",fill:"currentColor","font-size":11},spatial?Math.round(vx):new Date(vx).toLocaleDateString(undefined,{month:"short",day:"numeric"}));add("text",{x:left-8,y:y(vy)+4,"text-anchor":"end",fill:"currentColor","font-size":11},spatial?Math.round(vy):compact(vy));}
  add("text",{x:325,y:309,"text-anchor":"middle",fill:"currentColor","font-size":12},xLabel);add("text",{x:12,y:15,fill:"currentColor","font-size":12},yLabel);
- add("polyline",{points:points.map(p=>x(p.x)+","+y(p.y)).join(" "),stroke:"#aab6be","stroke-width":2,fill:"none","stroke-dasharray":spatial?"5 5":"none"});
- points.forEach((p,i)=>{const last=i===points.length-1;const g=add("g",{});g.append(svgEl("title",{},p.label));if(last&&spatial){g.append(svgEl("circle",{cx:x(p.x),cy:y(p.y),r:16,fill:"none",stroke:"#e5bb72","stroke-width":1.5}));g.append(svgEl("path",{d:"M"+(x(p.x)-9)+" "+(y(p.y)-9)+"l18 18m0 -18l-18 18",stroke:"#e5bb72","stroke-width":4,"stroke-linecap":"round"}));}else{g.append(svgEl("circle",{cx:x(p.x),cy:y(p.y),r:last?6:3.5,fill:last?"#e5bb72":"#aab6be"}));}});
+ add("polyline",{points:points.map(p=>x(p.x)+","+y(p.y)).join(" "),stroke:"#87988a","stroke-width":2,fill:"none","stroke-dasharray":spatial?"5 5":"none"});
+ points.forEach((p,i)=>{const last=i===points.length-1;const g=add("g",{});g.append(svgEl("title",{},p.label));if(last&&spatial){g.append(svgEl("circle",{cx:x(p.x),cy:y(p.y),r:16,fill:"none",stroke:"#996b16","stroke-width":1.5}));g.append(svgEl("path",{d:"M"+(x(p.x)-9)+" "+(y(p.y)-9)+"l18 18m0 -18l-18 18",stroke:"#996b16","stroke-width":4,"stroke-linecap":"round"}));}else{g.append(svgEl("circle",{cx:x(p.x),cy:y(p.y),r:last?6:3.5,fill:last?"#996b16":"#87988a"}));}});
 }
 // North-up coordinate overview calibrated to the reported target position.
 const kingdomProject=(x,y)=>({x:x-600,y:600-y});
@@ -81,7 +81,7 @@ function renderTacticalMap(){
  const pair=p=>p.x+","+p.y;
  const corners=[[0,0],[1200,0],[1200,1200],[0,1200]].map(([x,y])=>project(x,y));
  const unit=v.width/900;
- add("polygon",{points:corners.map(pair).join(" "),fill:"#26363b",stroke:"#95a5ac","stroke-width":2*unit});
+ add("polygon",{points:corners.map(pair).join(" "),fill:"#e8efe6",stroke:"#84998a","stroke-width":2*unit});
  // Isometric tile styling is independent of the north-up coordinate transform.
  // Clip diagonal tile lines to the actual provisional coordinate extent.
  const defs=add("defs",{}),clip=svgEl("clipPath",{id:"kingdom-grid-clip"});
@@ -90,23 +90,23 @@ function renderTacticalMap(){
  const step=v.width>1400?100:v.width>700?50:v.width>300?25:10;
  for(let n=-1800;n<=1800;n+=step){
   for(const sign of [-1,1]){
-   grid.append(svgEl("line",{x1:-1200,y1:n-sign*600,x2:1200,y2:n+sign*600,stroke:"#445860","stroke-width":.8*unit}));
+   grid.append(svgEl("line",{x1:-1200,y1:n-sign*600,x2:1200,y2:n+sign*600,stroke:"#c6d5c8","stroke-width":.8*unit}));
   }
  }
  // Faint coordinate guides distinguish actual X/Y axes from decorative tiles.
- for(let n=300;n<1200;n+=300){for(const [a,b] of [[project(n,0),project(n,1200)],[project(0,n),project(1200,n)]])add("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:"#95a5ac","stroke-opacity":.35,"stroke-dasharray":(4*unit)+" "+(5*unit),"stroke-width":unit});}
- for(const [i,label] of ["0, 0","1200, 0","1200, 1200","0, 1200"].entries()){const p=corners[i],anchor=i===0||i===3?"end":"start";add("text",{x:p.x+(i===0||i===3?-8*unit:8*unit),y:p.y+(i<2?18*unit:-8*unit),"text-anchor":anchor,fill:"#a8b5bd","font-size":13*unit},label);}
+ for(let n=300;n<1200;n+=300){for(const [a,b] of [[project(n,0),project(n,1200)],[project(0,n),project(1200,n)]])add("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:"#84998a","stroke-opacity":.35,"stroke-dasharray":(4*unit)+" "+(5*unit),"stroke-width":unit});}
+ for(const [i,label] of ["0, 0","1200, 0","1200, 1200","0, 1200"].entries()){const p=corners[i],anchor=i===0||i===3?"end":"start";add("text",{x:p.x+(i===0||i===3?-8*unit:8*unit),y:p.y+(i<2?18*unit:-8*unit),"text-anchor":anchor,fill:"#53665c","font-size":13*unit},label);}
  function marker(p,isTarget){
   if(!validMapPoint(p))return;
   const q=project(p.x,p.y),g=add("g",{transform:"translate("+q.x+" "+q.y+") scale("+unit+")"});const append=(tag,a,t)=>g.append(svgEl(tag,a,t));
-  const color=isTarget?"#ff9a91":"#e5bb72";
+  const color=isTarget?"#a9342b":"#996b16";
   append("title",{},(isTarget?"HandofGod":p.name)+" · "+p.x+", "+p.y);
-  append("circle",{r:isTarget?15:13,fill:"#10151a",stroke:color,"stroke-width":2});
+  append("circle",{r:isTarget?15:13,fill:"#ffffff",stroke:color,"stroke-width":2});
   if(isTarget)append("path",{d:"M-7 -7L7 7M7 -7L-7 7",stroke:color,"stroke-width":4,"stroke-linecap":"round"});
-  else if(p.type==="castle")append("path",{d:"M-8 8V-5h3v-4h4v4h2v-4h4v4h3V8z M-2 8V3h4v5",fill:color,stroke:"#10151a","stroke-width":.7});
+  else if(p.type==="castle")append("path",{d:"M-8 8V-5h3v-4h4v4h2v-4h4v4h3V8z M-2 8V3h4v5",fill:color,stroke:"#ffffff","stroke-width":.7});
   else append("path",{d:"M0 -7L7 0 0 7 -7 0z",fill:color});
   const offset=isTarget?22:-20,anchor=isTarget?"start":"end";
-  for(const [line,dy,font] of [[isTarget?"HandofGod":p.name,-3,13],[p.x+", "+p.y,13,11]])append("text",{x:offset,y:dy,"text-anchor":anchor,fill:color,"font-size":font,"font-weight":700,stroke:"#10151a","stroke-width":3,"paint-order":"stroke"},line);
+  for(const [line,dy,font] of [[isTarget?"HandofGod":p.name,-3,13],[p.x+", "+p.y,13,11]])append("text",{x:offset,y:dy,"text-anchor":anchor,fill:color,"font-size":font,"font-weight":700,stroke:"#ffffff","stroke-width":3,"paint-order":"stroke"},line);
  }
  landmarks.forEach(p=>marker(p,false));if(validMapPoint(tacticalPos))marker(tacticalPos,true);
  byId("kingdomTarget").disabled=!validMapPoint(tacticalPos);byId("kingdomCastle").disabled=!landmarks.some(l=>l.type==="castle");
