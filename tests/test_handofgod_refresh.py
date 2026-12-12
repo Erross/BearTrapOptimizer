@@ -17,7 +17,7 @@ class HourlyHandofGodTests(unittest.TestCase):
         third=reserve_budget(second,p,{**env,"GITHUB_RUN_ID":"203"},NOW+timedelta(hours=1),103)
         self.assertEqual(third["reserved_calls"],207)
     def test_schedule_scope(self):
-        env={**owner_env(),"GITHUB_EVENT_NAME":"schedule","MIGHTPULSE_SCHEDULE":"17 * * * *"}
+        env={**owner_env(),"GITHUB_EVENT_NAME":"schedule","MIGHTPULSE_SCHEDULE":"23 * * * *"}
         authorize(env,"hog")
         with self.assertRaises(ImportBlocked):
             authorize(env)
