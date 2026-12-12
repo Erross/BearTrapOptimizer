@@ -145,14 +145,26 @@ async function main(){
  context.navigator={clipboard:{writeText:async text=>clipboard.push(text)}};
  const launchTexts=nodes.openinggroups.innerHTML.match(/<p(?: translate="no")?>[^<]*<\/p>/g)||[];
  assert(launchTexts.length);
- assert(launchTexts.every(text=>!ui.state.plan.players.some(p=>text.includes(p.governorId))),
-  'Opening lists must show names without governor IDs');
+ // Compare complete rendered display names, not arbitrary ID substrings:
+ // a legitimate nickname such as lord389410924 can contain its own governor ID.
+ const run=state('result.runs[chosen]'), groups=new Map();
+ for(const name of run.selected_hosts){
+  const t=run.initial_starts[name];
+  if(!groups.has(t))groups.set(t,[]);
+  const member=ui.state.plan.players.find(p=>context.BearAllianceModel.engineName(p)===name);
+  assert(member,'Opening starter must resolve to a roster member');
+  groups.get(t).push(member.api.name);
+ }
+ const expectedGroups=[...groups].sort((a,b)=>(a[0]??Infinity)-(b[0]??Infinity)).map(([,names])=>names);
+ const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ assert.deepEqual(launchTexts,expectedGroups.map(names=>'<p translate="no">'+names.map(escapeHtml).join(', ')+'</p>'),
+  'Opening lists must show exact display names without appended governor IDs');
  assert(!nodes.leaderroles.innerHTML.includes(' · '+ui.state.plan.players[0].governorId+'<'),
   'Leader role lists must also show display names');
  const copyGroup=nodes.openinggroups.querySelectorAll('[data-copy-launch-group]')[0];
  await copyGroup.onclick();
  assert(clipboard[0].includes(ui.playerName(state('result.roster.find(m=>m.name===result.runs[chosen].selected_hosts[0])'))));
- assert(!ui.state.plan.players.some(p=>clipboard[0].includes(p.governorId)));
+ assert.equal(clipboard[0].split('\n').slice(1).join('\n'),expectedGroups[0].join(', '),'Copied group must contain exact display names');
  await nodes.copyalllaunchgroups.onclick();
  assert(clipboard.at(-1).includes(clipboard[0]));
  context.navigator.clipboard.writeText=async()=>{throw Error('Clipboard blocked');};
