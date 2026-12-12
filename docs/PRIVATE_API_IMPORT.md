@@ -65,7 +65,7 @@ cannot be changed through workflow inputs or the public app.
 - The saved JSON snapshot supplies the public planner; no public provider
   refresh endpoint exists.
 - No provider import occurs on planner page load, push, pull request, slider change or simulation.
-- The only automatic import trigger is the approved twice-daily UTC schedule.
+- The only automatic import triggers are the approved twice-daily alliance and hourly fixed-player UTC schedules.
 - The workflow and Python importer both check owner, repository and main branch.
 - Scheduled imports also check the exact approved cron expression. Manual owner
   dispatch remains available; forks and other event types remain blocked.
@@ -164,4 +164,4 @@ Live export verification on 2026-10-14: the owner refresh saved 100 members usin
 
 ## HandofGod observations
 
-The existing owner-only import also attempts one public in-game profile observation using fixed MightPulse UID 97262899 and explicit `id_type=uid`. It shares the durable quota reservation and rate limit; failures do not block alliance publication. The public page `handofgod.html` reads `web/data/handofgod.json` without API calls. Cached timestamps are deduplicated. The initial screenshot has unknown cache time and approximate power; kingdom is unverified. Later observations store allowlisted base fields only. Coordinate changes are observed snapshots, not continuous routes. No separate hourly schedule is enabled. History is public and accumulates in the repository.
+The existing owner-only import also attempts one public in-game profile observation using fixed MightPulse UID 97262899 and explicit `id_type=uid`. It shares the durable quota reservation and rate limit; failures do not block alliance publication. The public page `handofgod.html` reads `web/data/handofgod.json` without API calls. Cached timestamps are deduplicated. The initial screenshot has unknown cache time and approximate power; kingdom is unverified. Later observations store allowlisted base fields only. Coordinate changes are observed snapshots, not continuous routes. A separate owner-only hourly workflow runs at minute 17 UTC and supports manual dispatch with optional map preflight. It reserves one call in the same ledger, uses an independent one-hour cooldown, and shares the alliance workflow concurrency group. It republishes Pages only when new history is saved. Scheduled runs do not request a map refresh. GitHub scheduling jitter or the cooldown can skip an hourly check; cache freshness is not guaranteed. Two full alliance refreshes plus 24 hourly runs reserve at most 230 calls before manual runs, within the 500/day cap. History is public and accumulates in the repository.

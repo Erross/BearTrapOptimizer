@@ -59,7 +59,7 @@ class ProviderError(ImportBlocked):
         )
 
 
-def authorize(env: dict) -> None:
+def authorize(env: dict, scope="alliance") -> None:
     expected = {
         "GITHUB_ACTIONS": "true",
         "GITHUB_REPOSITORY": REPOSITORY,
@@ -71,9 +71,9 @@ def authorize(env: dict) -> None:
         raise ImportBlocked("Only the repository owner's main-branch refresh is allowed.")
     event = env.get("GITHUB_EVENT_NAME")
     if event not in {"workflow_dispatch", "schedule"} or (
-        event == "schedule" and env.get("MIGHTPULSE_SCHEDULE") != "30 13,23 * * *"
+        event == "schedule" and env.get("MIGHTPULSE_SCHEDULE") != ("17 * * * *" if scope == "hog" else "30 13,23 * * *")
     ):
-        raise ImportBlocked("Only manual refreshes or the approved twice-daily schedule are allowed.")
+        raise ImportBlocked("Only manual refreshes or the approved schedule are allowed.")
     if not re.fullmatch(r"\d+", env.get("GITHUB_RUN_ID", "")) or not re.fullmatch(
         r"[1-9]\d*", env.get("GITHUB_RUN_ATTEMPT", "")
     ):
@@ -144,15 +144,19 @@ def iso(now: datetime) -> str:
     return now.astimezone(timezone.utc).isoformat()
 
 
-def reserve_budget(ledger: dict, policy: Policy, env: dict, now: datetime, calls: int) -> dict:
+def reserve_budget(ledger: dict, policy: Policy, env: dict, now: datetime, calls: int, scope="alliance") -> dict:
     """Charge the complete upper bound before any upstream request."""
     day = now.astimezone(timezone.utc).date().isoformat()
     run = env["GITHUB_RUN_ID"] + ":" + env["GITHUB_RUN_ATTEMPT"]
     if ledger and ledger.get("version") != 1:
         raise ImportBlocked("Invalid saved quota state; refresh refused.")
+    if scope not in {"alliance", "hog"}:
+        raise ImportBlocked("Unknown refresh scope.")
     if ledger:
         try:
             previous_start = datetime.fromisoformat(ledger["last_started_at"])
+            scoped_start = ledger.get("hog_last_started_at") if scope == "hog" else ledger.get("alliance_last_started_at", ledger["last_started_at"])
+            scope_elapsed = (now - datetime.fromisoformat(scoped_start)).total_seconds() if scoped_start else float("inf")
             if previous_start.tzinfo is None:
                 raise ValueError
             same_day = ledger["day"] == day
@@ -174,16 +178,24 @@ def reserve_budget(ledger: dict, policy: Policy, env: dict, now: datetime, calls
             same_day and policy.recovery_attempt == run
             and ledger.get("last_run") == first_attempt and first_attempt in runs
         )
-        if elapsed < policy.refresh_cooldown_seconds and not recovery:
+        if scope_elapsed < 0 or (scope_elapsed < policy.refresh_cooldown_seconds and not (recovery and scope == "alliance")):
             raise ImportBlocked("Refresh cooldown active; use the existing snapshot.")
     else:
         reserved, runs = 0, []
     if calls > policy.daily_call_budget - reserved:
         raise ImportBlocked("Daily import budget exhausted; use the existing snapshot.")
-    return {
+    result = {
         "version": 1, "day": day, "reserved_calls": reserved + calls,
         "runs": [*runs, run], "last_run": run, "last_started_at": iso(now),
     }
+    if ledger:
+        result["alliance_last_started_at"] = ledger.get("alliance_last_started_at", ledger["last_started_at"])
+        if "hog_last_started_at" in ledger:
+            result["hog_last_started_at"] = ledger["hog_last_started_at"]
+    else:
+        result["alliance_last_started_at"] = None
+    result[scope + "_last_started_at"] = iso(now)
+    return result
 
 
 class NoRedirect(HTTPRedirectHandler):
