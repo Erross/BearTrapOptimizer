@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "kingdom": 2399,
+  "bounds": {
+    "min": 0,
+    "max": 1200,
+    "verified": false
+  },
+  "landmarks": [
+    {
+      "id": "kings-castle",
+      "name": "King's Castle",
+      "type": "castle",
+      "x": 597,
+      "y": 597,
+      "source": "User-provided MightPulse map screenshot, 2026-12-12"
+    }
+  ]
+}
