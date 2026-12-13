@@ -1,7 +1,7 @@
 name: Owner-only HandofGod refresh
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "3,23,43 * * * *"
   workflow_dispatch:
     inputs:
       refresh_map:
@@ -28,14 +28,25 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m unittest discover -s tests -v
+      - name: Configure snapshot author
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --ff-only origin main
+          git rev-parse HEAD > /tmp/hog-before
+      - name: Check cooldown and daily budget before opening map
+        id: gate
+        env:
+          MIGHTPULSE_SCHEDULE: ${{ github.event.schedule }}
+        run: python scripts/handofgod_refresh.py --gate
       - name: Install map refresh dependencies
-        if: github.event_name == 'schedule' || inputs.refresh_map
+        if: steps.gate.outputs.ready == 'true' && (github.event_name == 'schedule' || inputs.refresh_map)
         run: |
           python -m pip install -r scripts/requirements-map-refresh.txt
           python -m playwright install --with-deps chromium
       - name: Refresh kingdom map and wait five minutes
         id: map_preflight
-        if: github.event_name == 'schedule' || inputs.refresh_map
+        if: steps.gate.outputs.ready == 'true' && (github.event_name == 'schedule' || inputs.refresh_map)
         continue-on-error: true
         run: python scripts/mightpulse_map_refresh.py
       - name: Note unsuccessful map preflight
@@ -44,27 +55,23 @@ jobs:
           echo "::warning::Map refresh failed or is pending; continuing to two-character API lookup. Coordinates may be cached."
           echo "Map refresh not confirmed; rely on the provider observation timestamp." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        if: always() && (github.event_name == 'schedule' || inputs.refresh_map)
+        if: always() && steps.gate.outputs.ready == 'true' && (github.event_name == 'schedule' || inputs.refresh_map)
         with:
           name: hog-kingdom-map-refresh
           path: artifacts/mightpulse-map/
           retention-days: 7
           if-no-files-found: ignore
-      - name: Configure snapshot author
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --ff-only origin main
-          git rev-parse HEAD > /tmp/hog-before
       - name: Refresh both fixed characters
+        if: steps.gate.outputs.ready == 'true'
         env:
+          HOG_MAP_OUTCOME: ${{ steps.map_preflight.outcome }}
           MIGHTPULSE_API_KEY: ${{ secrets.MIGHTPULSE_API_KEY }}
           MIGHTPULSE_SCHEDULE: ${{ github.event.schedule }}
         run: python scripts/handofgod_refresh.py
       - name: Check for changed observations
         id: result
         run: |
-          if git diff --quiet "$(cat /tmp/hog-before)" HEAD -- web/data/handofgod.json web/data/handofgod-alt.json; then
+          if git diff --quiet "$(cat /tmp/hog-before)" HEAD -- web/data/handofgod.json web/data/handofgod-alt.json web/data/handofgod-refresh-status.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
