@@ -32,6 +32,23 @@
       "y": 719,
       "kills": 6113,
       "alliance": "HoG"
+    },
+    {
+      "source": "MightPulse",
+      "recorded_at": "2026-12-13T08:00:25.266527+00:00",
+      "observed_at": 1797136696.315618,
+      "age_seconds": 12131,
+      "fresh": false,
+      "governor_id": "441730459",
+      "name": "Reign",
+      "kingdom": 2399,
+      "power": 17312458,
+      "town_center_level": 23,
+      "vip": 4,
+      "x": 769,
+      "y": 719,
+      "kills": 6113,
+      "alliance": "HoG"
     }
   ]
 }
