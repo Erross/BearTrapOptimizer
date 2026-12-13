@@ -2,7 +2,7 @@ import unittest
 from datetime import timedelta
 from test_mightpulse_import import NOW, owner_env, policy
 from mightpulse_import import Policy, reserve_budget, ImportBlocked, authorize
-from handofgod_refresh import execute
+from handofgod_refresh import execute, eligibility
 
 class HourlyHandofGodTests(unittest.TestCase):
     def test_shared_budget_independent_cooldowns(self):
@@ -46,3 +46,13 @@ class HourlyHandofGodTests(unittest.TestCase):
         self.assertEqual(len(calls),2)
         self.assertEqual(alt["observations"][0]["name"],"Renamed")
         self.assertEqual(main["observations"][0]["x"],612)
+
+    def test_gate_cooldown_and_budget(self):
+        env=owner_env()
+        self.assertEqual(eligibility(env,policy(),{},NOW),"ready")
+        ledger=reserve_budget({},Policy.read(policy()),env,NOW,2,scope="hog")
+        next_env={**env,"GITHUB_RUN_ID":"999"}
+        self.assertEqual(eligibility(next_env,policy(),ledger,NOW+timedelta(minutes=20)),"cooldown")
+        self.assertEqual(eligibility(next_env,policy(),ledger,NOW+timedelta(hours=1)),"ready")
+        full={**ledger,"reserved_calls":500}
+        self.assertEqual(eligibility(next_env,policy(),full,NOW+timedelta(hours=1)),"budget")
