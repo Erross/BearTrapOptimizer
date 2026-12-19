@@ -28,6 +28,13 @@ function save(){
  state.profiles[state.current]={...state.profiles[state.current],input:read(),updatedAt:new Date().toISOString()};
  write(PROFILES,{version:1,players:state.profiles,last:state.current});
 }
+function renderNewHeroAdvice(reserved=[]){
+ const node=$('personalnewheroadvice');if(!node)return;
+ const summary=M.joinAdvice(read().heroes,reserved);
+ const choices=summary.selected.map(h=>esc(h.name)+' Lv '+h.skill+(h.conditional?' (conditional proc)':'')).join(' · ');
+ const threshold=reserved.includes('Margot')?'Margot is reserved to lead your own rally; she cannot also join.':summary.margotThreshold===null?'With your other enabled flat-buff heroes and their current skill levels, Margot is not a safe automatic replacement at Lv 1–5.':'Margot enters your best four flat-buff joiner skills from first-skill level '+summary.margotThreshold+' onward (unbuffed Attack × Lethality reference).';
+ node.innerHTML='<p><strong>Best four offensive joiner skills from your currently available heroes:</strong> '+(choices||'None selected')+'.</p><p>'+esc(threshold)+'</p><p><strong>S3/S4 conditional skills:</strong> Petra Evil Eye: 50% chance to raise target damage taken by 10–50%; Rosa Chaos Gambit: 40% chance to raise damage dealt by 10–50%; Jaeger The Tempest: 20% proc for a three-turn damage effect. These are fallback joiners only if fewer than four reliable first-slot offensive skills are available. Proc averages are not proven actual Bear damage or unconditional swap thresholds.</p><p><strong>Starting your own Bear rally:</strong> Petra (S3 Cavalry) and Rosa (S4 Archer) are offensive leader candidates with rally widgets; they can replace older leads when their full three Expedition skills, gear, stars and offensive widget are stronger. Alcar (S4 Infantry) buffs mainly infantry damage, so do not auto-replace Amadeus/Zoe for an archer-heavy Bear formation. Eric (S3 Infantry) is defensive. Margot has a strong first joining skill but a defender widget. The site does not invent a star-level crossover without complete battle stats.</p>';
+}
 function selectionHints(){for(const id of ['personalowntier','personalowninfantry','personalowncavalry','personalownarchers'])$(id).disabled=!$('personalreserveown').checked;const hasStats=M.TYPES.some(k=>['attack','lethality'].some(v=>$('personalhost'+k+v).value!==''));for(const k of M.TYPES)for(const v of ['attack','lethality'])$('personalhost'+k+v).required=hasStats;const ratio=$('personaljoinpolicy').value==='ratio';$('personaljoinratios').hidden=!ratio;$('personalinfpct').disabled=!ratio;$('personalcavpct').disabled=!ratio;
  if(!window.BearUI)return;
  for(const h of M.HEROES)$('personalskill'+h.id).disabled=!$('personalhas'+h.id).checked;
@@ -35,9 +42,10 @@ function selectionHints(){for(const id of ['personalowntier','personalowninfantr
  $('personallowerwrap').hidden=!$('personalown').checked||!$('personalreserveown').checked||$('personalowntier').value!=='lower';
  $('personallowerconfirmed').required=!$('personallowerwrap').hidden;
  const reserved=$('personalown').checked?M.TYPES.map(k=>$('personallead'+k).value):[];
- const suitable=M.HEROES.filter(h=>h.join&&$('personalhas'+h.id).checked&&Number($('personalskill'+h.id).value)>0&&!reserved.includes(h.name)).length;
+ const suitable=M.chooseJoiners(read().heroes,reserved).length;
  $('personalbare').required=Number($('personaljoins').value)>suitable;
  const missing=Math.max(0,Number($('personaljoins').value)-suitable);
+ renderNewHeroAdvice(reserved);
  $('personalbarehelp').textContent=missing?missing+' joining '+(missing===1?'march needs':'marches need')+' no hero after reserving your own-rally team. Enter the capacity with all heroes removed.':'All joins have an approved hero. Hero-free capacity is not needed for this setup.';
  const id=state.current;
  if(id)for(const a of document.querySelectorAll('.app-nav a'))if(/history\.html/.test(a.getAttribute('href')))a.href='./history.html?player='+encodeURIComponent(id);
@@ -188,7 +196,8 @@ function download(name,content){const u=URL.createObjectURL(new Blob([content],{
 async function start(){
  $('personalpreferredlanguage').innerHTML='<option value="">Not specified</option>'+Object.entries(M.LANGUAGE_NAMES).map(([code,name])=>'<option translate="no" value="'+code+'">'+name+'</option>').join('');
  $('personalinventory').innerHTML=M.TIERS.map(t=>'<tr><th scope="row">T'+t+' / '+({10:'X',9:'IX',8:'VIII'}[t])+'</th>'+M.TYPES.map(k=>'<td><input id="personalstock'+t+k+'" type="number" inputmode="numeric" min="0" max="5000000" step="1" value="0" aria-label="T'+t+' '+k+' available"></td>').join('')+'</tr>').join('');
- $('personalheroes').innerHTML=M.HEROES.map((h,i)=>(i===0?'<h3 class="hero-group-title">Approved joining heroes</h3>':!h.join&&M.HEROES[i-1]?.join?'<h3 class="hero-group-title">Own-rally options</h3>':'')+'<div class="personal-hero"><label><input id="personalhas'+h.id+'" type="checkbox"> '+esc(h.name)+'<small>'+labels[h.type]+(h.join?' · approved joiner':' · own-rally only')+'</small></label><select id="personalskill'+h.id+'" aria-label="'+esc(h.name)+' first Expedition skill level">'+Array.from({length:6},(_,i)=>'<option value="'+i+'">'+(i?'Lv '+i:'Unknown')+'</option>').join('')+'</select></div>').join('');
+
+ $('personalheroes').innerHTML=M.HEROES.map((h,i)=>(i===0?'<h3 class="hero-group-title">Reliable Bear joiners (flat offensive skills)</h3>':h.join==='conditional'&&M.HEROES[i-1]?.join===true?'<h3 class="hero-group-title">Conditional offensive joiners (fallback only)</h3>':!h.join&&M.HEROES[i-1]?.join?'<h3 class="hero-group-title">Other heroes · own-rally choices</h3>':'')+'<div class="personal-hero"><label><input id="personalhas'+h.id+'" type="checkbox"> '+esc(h.name)+'<small>'+labels[h.type]+(h.generation?' · S'+h.generation:'')+(h.join===true?' · flat offensive joiner':h.join==='conditional'?' · conditional damage proc':' · not a standard Bear joiner')+(h.skillName?' · '+esc(h.skillName):'')+'</small></label><select id="personalskill'+h.id+'" aria-label="'+esc(h.name)+' first Expedition skill level">'+Array.from({length:6},(_,i)=>'<option value="'+i+'">'+(i?'Lv '+i:'Unknown')+'</option>').join('')+'</select></div>').join('');
  $('personalleaders').innerHTML=M.TYPES.map(k=>'<label>'+labels[k]+' leader<select id="personallead'+k+'" aria-describedby="personallead'+k+'error"><option value="">Choose '+k+' hero</option></select><small id="personallead'+k+'error" class="field-error" hidden></small></label>').join('');
  $('personalform').addEventListener('input',dirty);
  $('personalform').addEventListener('change',e=>{if(e.target.id==='personalplayer')return;if(e.target.id==='personalreserveown'&&e.target.checked)for(const k of M.TYPES)if(Number($('personalown'+k).value)<1)$('personalown'+k).value=1;if(e.target.id.startsWith('personalhas'))leaderOptions();dirty();});
