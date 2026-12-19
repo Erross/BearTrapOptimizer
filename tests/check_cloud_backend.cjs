@@ -30,7 +30,6 @@ async function main(){
  const blank=await call(path,{key:''});assert.equal(blank.status,200);assert.equal(blank.data.input,null);assert.equal(blank.data.revision,0);
  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM player_profiles').get().n,0,'Loading a new name must not create data');
  const M=globalThis.BearPersonalModel;
- const health=await call('/health');assert.equal(health.status,200);assert(health.data.capabilities.includes('bear-s3-s4-heroes'));
  const input={stock:{9:{infantry:50000,cavalry:50000,archers:'150000'}},joinMarches:'5',presets:3,capacity:100000,heroFreeCapacity:90000,joinCap:0,ownEnabled:false,heroes:[],leaders:{},ownTroops:{},untrusted:'<script>alert(1)</script>'};
  input.joinPolicy={mode:'ratio',infantryPct:5,cavalryPct:5};
  input.heroes=M.HEROES.map(h=>({name:h.name,available:false,skill:0}));
@@ -105,7 +104,7 @@ async function main(){
   await globalThis.BearCloud.request('/api/players/'+id,'');assert(!('Authorization' in network.at(-1).options.headers));
   await globalThis.BearCloud.request('/api/admin/profiles',ADMIN_TOKEN);assert.equal(network.at(-1).options.headers.Authorization,'Bearer '+ADMIN_TOKEN);assert(!network.at(-1).url.includes(ADMIN_TOKEN));
  }finally{globalThis.fetch=actualFetch;}
- const health=(await call('/health',{key:''})).data;assert.equal(health.version,9);assert(health.capabilities.includes('player-language-preference'));
+ const health=(await call('/health',{key:''})).data;assert.equal(health.version,10);assert(health.capabilities.includes('player-language-preference'));assert(health.capabilities.includes('bear-s3-s4-heroes'));
  for(const language of ['ar','zh-CN','zh-TW','']){
   const current=(await call(path,{key:''})).data;
   sqlite.prepare("UPDATE player_profiles SET updated_at='2000-01-01T00:00:00.000Z' WHERE governor_id=?").run(id);
