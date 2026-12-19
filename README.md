@@ -49,8 +49,20 @@ view and edit without codes; organizer setup and bulk review require the private
 organizer key. Submitted counts are reviewed before applying them to the model.
 Local-only use remains available.
 
-CNQ joining recommendations are restricted to Chenko, Yeonwoo, Amane and
-Amadeus. Hilde and every other listed hero are own-rally options only.
+CNQ Bear joining presets now choose up to four guaranteed offensive first-slot skills from
+Chenko, Yeonwoo, Amane, Amadeus and S4 Margot. For each player's current skill levels,
+the optimizer compares the Attack × Lethality combination; Margot enters only when her
+available skill level improves that four-slot mix. S3 Petra, S3 Jaeger and S4 Rosa have
+chance-based offensive first skills and are permitted as **fallbacks** only if fewer than
+four reliable flat offensive skills are available (and the rally leader agrees). S3 Eric
+and S4 Alcar are **not** joining attack heroes: their first skills are defensive.
+
+When you **lead** a Bear rally, all three Expedition skills plus widgets and the leader's
+stats matter. Petra and Rosa are offensive leading candidates, but there is no universal
+star/skill breakpoint at which they beat an already geared Jabel, Marlin or other hero.
+Alcar's damage skills primarily help Infantry; our archer-heavy Bear joining ratio is not
+a reason to automatically promote him to a leader. The tool labels these roles rather
+than inventing a precise leader swap threshold from first-slot skill levels alone.
 
 All hero-free joining marches reuse a single saved preset, even while another
 hero-free march is away. Preset requirements count distinct formations; any freed

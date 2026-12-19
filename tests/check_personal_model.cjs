@@ -4,7 +4,7 @@ let cases=0;
 function test(name,fn){fn();cases++;console.log('OK '+name);}
 const base=()=>({stock:{9:{infantry:46522,cavalry:64463,archers:97660},8:{infantry:38970}},joinMarches:5,presets:6,capacity:90000,heroFreeCapacity:80000,joinCap:50000,
  ownEnabled:true,ownTier:'lower',lowerConfirmed:true,ownCapacity:90000,ownTroops:{infantry:1000},
- heroes:M.HEROES.map(h=>({name:h.name,available:true,skill:5})),leaders:{infantry:'Howard',cavalry:'Jabel',archers:'Quinn'}});
+ heroes:M.HEROES.map(h=>({name:h.name,available:!h.generation||h.generation<3,skill:5})),leaders:{infantry:'Howard',cavalry:'Jabel',archers:'Quinn'}});
 test('five normal joins PLUS one special leader march',()=>{const p=M.build(base());assert.equal(p.joins,5);assert.equal(p.marches.length,5);assert.equal(p.own.slot,6);assert.equal(p.perJoin,49522);assert.equal(p.joinTotal,247610);assert.equal(p.leftoverTotal,5);});
 test('all hero-free joins reuse one preset and free the next slot for own rally',()=>{const x=base();x.heroes=x.heroes.filter(h=>['Howard','Jabel','Quinn'].includes(h.name));x.presets=2;const p=M.build(x);assert.deepEqual(p.marches.map(m=>m.slot),[1,1,1,1,1]);assert.equal(p.setups.length,1);assert.equal(p.own.slot,2);assert.equal(p.manual,0);assert.equal(p.usedPresets,2);assert.equal(p.requiredPresets,2);});
 test('mixed hero and hero-free joins count distinct formations only',()=>{const x=base();x.joinMarches=10;x.presets=7;const p=M.build(x);assert.deepEqual(p.marches.map(m=>m.slot),[1,2,3,4,5,5,5,5,5,5]);assert.equal(p.own.slot,6);assert.equal(p.manual,0);assert.equal(p.setups.length,5);});
@@ -13,7 +13,7 @@ test('one hero-free slot covers every join without an own rally',()=>{const x=ba
 test('unsaved hero-free formation counts once in manual setup warning',()=>{const x=base();x.ownEnabled=false;x.heroes=[];x.presets=0;const p=M.build(x);assert.equal(p.manual,1);assert(p.marches.every(m=>m.slot===null));});
 test('own troops in inventory reserved exactly once',()=>{const x=base();x.ownTier=8;const p=M.build(x);assert.equal(p.joinTotal+p.leftoverTotal+p.own.total,M.total(M.matrix(x.stock)));assert.equal(p.perJoin,49322);});
 test('a leader cannot also be a joiner',()=>{const x=base();x.leaders.infantry='Amadeus';const p=M.build(x);assert(!p.marches.some(m=>m.hero==='Amadeus'));assert.equal(new Set(p.marches.filter(m=>m.hero).map(m=>m.hero)).size,3);});
-test('only supported first-slot joiners are recommended',()=>{const p=M.build(base());assert(p.marches.every(m=>m.hero===null||['Chenko','Yeonwoo','Amane','Amadeus'].includes(m.hero)));assert.deepEqual(M.HEROES.filter(h=>h.join).map(h=>h.name),['Chenko','Yeonwoo','Amane','Amadeus']);assert(!p.marches.some(m=>m.hero==='Howard'));});
+test('only supported first-slot joiners are recommended',()=>{const p=M.build(base());assert(p.marches.every(m=>m.hero===null||['Chenko','Yeonwoo','Amane','Amadeus'].includes(m.hero)));assert.deepEqual(M.HEROES.filter(h=>h.join===true&& !h.generation).map(h=>h.name),['Chenko','Yeonwoo','Amane','Amadeus']);assert(!p.marches.some(m=>m.hero==='Howard'));});
 test('Hilde is never assigned as a joiner even when she has the highest skill',()=>{const x=base();x.heroes.forEach(h=>h.skill=h.name==='Hilde'?5:1);const p=M.build(x);assert(!p.marches.some(m=>m.hero==='Hilde'));assert(p.marches.some(m=>m.hero===null));});
 test('Hilde remains available to lead your own rally',()=>{const x=base();x.leaders.cavalry='Hilde';const p=M.build(x);assert(p.own.heroes.includes('Hilde'));assert(!p.marches.some(m=>m.hero==='Hilde'));});
 test('skill level wins before tie order',()=>{const x=base();x.heroes.find(h=>h.name==='Chenko').skill=1;const p=M.build(x);assert.notEqual(p.marches[0].hero,'Chenko');});
@@ -34,6 +34,47 @@ test('reject empty joining packet',()=>{const x=base();x.stock={9:{infantry:1}};
 test('invalid or missing leader rejected',()=>{const x=base();x.leaders.infantry='Jabel';assert.throws(()=>M.build(x),/available infantry leader/);});
 test('saved geometry fingerprint invalidates changed coordinates and stats',()=>{const p={players:[{governorId:'1',api:{x:1,y:2},stats:{march_capacity:100}}]};const f=M.fingerprint(p);p.players[0].stats.march_capacity=200;assert.notEqual(f,M.fingerprint(p));});
 test('suggest one distinct available hero per troop type',()=>{const x=base();const p=M.suggestLeaders(x.heroes,[{name:'Jabel',gear:[{enhancement_level:100}]}]);assert.equal(p.cavalry,'Jabel');assert.equal(new Set(Object.values(p)).size,3);});
+
+test('S3/S4 catalogue covers all six heroes and only offensive first skills can be joins',()=>{
+ assert.deepEqual(M.HEROES.filter(h=>h.generation===3).map(h=>h.name),['Petra','Jaeger','Eric']);
+ assert.deepEqual(M.HEROES.filter(h=>h.generation===4).map(h=>h.name),['Margot','Rosa','Alcar']);
+ assert.equal(M.HEROES.find(h=>h.name==='Margot').skillKind,'attack');
+ for(const name of ['Eric','Alcar'])assert(!M.HEROES.find(h=>h.name===name).join);
+});
+test('Margot does not displace four stronger flat buffs until a genuine first-skill breakpoint',()=>{
+ const x=base();x.heroes.find(h=>h.name==='Margot').available=true;
+ x.heroes.find(h=>h.name==='Margot').skill=4;
+ assert(!M.build(x).marches.some(m=>m.hero==='Margot'));
+ assert.equal(M.joinAdvice(x.heroes,['Howard','Jabel','Quinn']).margotThreshold,5);
+ x.heroes.find(h=>h.name==='Margot').skill=5;
+ const out=M.build(x);
+ assert(out.marches.some(m=>m.hero==='Margot'));
+ assert(!out.marches.some(m=>m.hero==='Amadeus'));
+ assert(out.marches.some(m=>m.hero==='Chenko'));
+ assert(out.marches.some(m=>m.hero==='Amane'));
+});
+test('Margot can be a fourth reliable joiner at a lower skill when leader reserves Amadeus',()=>{
+ const x=base();x.heroes.find(h=>h.name==='Margot').available=true;x.heroes.find(h=>h.name==='Margot').skill=1;x.leaders.infantry='Amadeus';
+ const out=M.build(x);assert(out.marches.some(m=>m.hero==='Margot'));
+});
+test('S3 Petra and S4 Rosa are fallback proc skills, not replacements for four flats',()=>{
+ const x=base();for(const h of x.heroes)if(['Petra','Rosa','Jaeger'].includes(h.name))h.available=true;
+ let out=M.build(x);for(const name of ['Petra','Rosa','Jaeger'])assert(!out.marches.some(m=>m.hero===name));
+ x.heroes.find(h=>h.name==='Amadeus').available=false;
+ out=M.build(x);assert(out.marches.some(m=>m.hero==='Petra'));assert(out.warnings.some(w=>w.includes('conditional')));
+ x.heroes.find(h=>h.name==='Petra').skill=0;
+ out=M.build(x);assert(out.marches.some(m=>m.hero==='Rosa'));
+});
+test('defensive S3/S4 first skills cannot displace Bear joiner skills',()=>{
+ const x=base();x.ownEnabled=false;for(const h of x.heroes){h.available=['Eric','Alcar','Chenko'].includes(h.name);h.skill=5;}
+ const out=M.build(x);assert.deepEqual(out.marches.map(m=>m.hero),['Chenko',null,null,null,null]);
+});
+test('Petra and Rosa can lead while being excluded as joiners',()=>{
+ const x=base();for(const h of x.heroes)if(['Petra','Rosa'].includes(h.name))h.available=true;
+ x.leaders.cavalry='Petra';x.leaders.archers='Rosa';
+ const out=M.build(x);assert.deepEqual(out.own.heroes,['Howard','Petra','Rosa']);
+ assert(!out.marches.some(m=>['Petra','Rosa'].includes(m.hero)));
+});
 test('Brewer regression: six capped joins do not leave 100k archers idle',()=>{const x={...base(),stock:{10:{infantry:251655,cavalry:119348,archers:357988}},joinMarches:6,presets:12,capacity:114680,heroFreeCapacity:87900,joinCap:60000,ownTier:10,ownCapacity:128150,ownTroops:{infantry:2562,cavalry:25614,archers:99974},leaders:{infantry:'Amadeus',cavalry:'Jabel',archers:'Marlin'}};x.joinPolicy={mode:'archer-first'};const p=M.build(x);assert.deepEqual(p.packet[10],{infantry:1376,cavalry:15622,archers:43002});assert.equal(p.leftover[10].archers,2);assert.equal(p.joinTotal,360000);assert.equal(p.own.total,128150);assert.equal(p.joinTotal+p.leftoverTotal+p.own.total,M.total(M.matrix(x.stock)));const alternatives=M.ownAlternatives(x);assert(!alternatives.small.error);assert(!alternatives.full.error);assert.deepEqual(x.ownTroops,{infantry:2562,cavalry:25614,archers:99974},'Comparison never mutates saved/current counts');assert.equal(alternatives.small.plan.own.total,3);assert.equal(alternatives.full.plan.own.total,128150);const referenceChoices=M.ownAlternatives({...x,joinPolicy:undefined});const weak=M.compareOwn(referenceChoices,{ownHits:1,joinHits:10,relative:1}),strong=M.compareOwn(referenceChoices,{ownHits:10,joinHits:1,relative:1000});assert.equal(weak.winner,'joinFirst');assert.equal(strong.winner,'full');assert(weak.breakEven>0);assert.equal(M.compareOwn(alternatives,{ownHits:'',joinHits:10,relative:100}),null);assert.equal(M.compareOwn(alternatives,{ownHits:1.5,joinHits:10,relative:100}),null);});
 test('Brewer 70k joins-first reserves only surplus for his own rally',()=>{const x={...base(),stock:{10:{infantry:251655,cavalry:119348,archers:357988}},joinMarches:6,presets:12,capacity:114680,heroFreeCapacity:87900,joinCap:70000,ownTier:10,ownCapacity:128150,ownTroops:{infantry:2562,cavalry:25614,archers:99974},leaders:{infantry:'Amadeus',cavalry:'Jabel',archers:'Marlin'}};x.joinPolicy={mode:'archer-first'};const c=M.ownAlternatives(x),p=c.joinFirst.plan;assert.deepEqual(p.packet[10],{infantry:0,cavalry:10336,archers:59664});assert.deepEqual(p.own.troops,{infantry:70814,cavalry:57332,archers:4});assert.equal(p.leftoverTotal,180841);assert.equal(p.joinTotal,420000);const referenceChoices=M.ownAlternatives({...x,joinPolicy:undefined});assert.equal(M.compareOwn(referenceChoices,{ownHits:5,joinHits:8,relative:60}).winner,'joinFirst');assert(M.compareOwn(referenceChoices,{ownHits:5,joinHits:8,relative:60}).breakEven>0);});
 test('never invent dross and never count a lower reserve twice',()=>{const x=base();x.ownTier='lower';x.ownTroops={infantry:1000,cavalry:0,archers:0};const choices=M.ownAlternatives(x);assert.deepEqual(choices.small.input.ownTroops,{infantry:1,cavalry:0,archers:0});assert.equal(choices.small.plan.joinTotal+choices.small.plan.leftoverTotal,M.total(M.matrix(x.stock)));x.lowerConfirmed=false;const noDross=M.ownAlternatives(x);assert.equal(noDross.small.input.ownTier,8);assert.equal(noDross.small.input.ownTroops.infantry,1);});
