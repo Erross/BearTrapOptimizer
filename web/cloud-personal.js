@@ -71,6 +71,18 @@ window.BearCloudSave=async()=>{
   if(input.ownEnabled&&input.ownAllocation&&!health.capabilities?.includes('bear-own-allocation'))throw Error('Update the Cloudflare Worker from Organizer to save the new own-rally allocation. Your draft is preserved.');
   if(input.joinPolicy&&!health.capabilities?.includes('bear-join-policy'))throw Error('Update the Cloudflare Worker from Organizer before saving a custom formation policy online. Your local setup is preserved.');
   const languageShared=!!health.capabilities?.includes('player-language-preference'),requestInput={...input};
+  // Pages and the D1 Worker deploy separately. Older Workers only know the
+  // original hero catalogue and reject *all* 23 entries as "Invalid player setup".
+  // Drop only unselected new heroes when saving to a legacy Worker. Never discard
+  // an owned S3/S4 hero or a new-generation leader without explicit action.
+  const supportsS3S4=!!health.capabilities?.includes('bear-s3-s4-heroes');
+  if(!supportsS3S4){
+   const newerNames=new Set(BearPersonalModel.HEROES.filter(h=>h.generation>=3).map(h=>h.name));
+   const ownedNewer=input.heroes.filter(h=>newerNames.has(h.name)&&h.available).map(h=>h.name);
+   const newLeaders=Object.values(input.leaders||{}).filter(name=>newerNames.has(name));
+   if(ownedNewer.length||newLeaders.length)throw Error('The shared Cloudflare Worker has not been upgraded for S3/S4 heroes ('+[...new Set([...ownedNewer,...newLeaders])].join(', ')+'). The organizer must redeploy the latest Worker code from Organizer → One-time Cloudflare setup & Worker code. Your newer hero selections are preserved on this device; nothing was saved online.');
+   requestInput.heroes=input.heroes.filter(h=>!newerNames.has(h.name));
+  }
   if(!languageShared)delete requestInput.preferredLanguage;
   if(ticket!==sequence)return false;
   const result=await BearCloud.request('/api/players/'+p.governorId,'','PUT',{input:requestInput,revision:session.revision});
