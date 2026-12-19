@@ -66,7 +66,7 @@ test('S3 Petra and S4 Rosa are fallback proc skills, not replacements for four f
  out=M.build(x);assert(out.marches.some(m=>m.hero==='Rosa'));
 });
 test('defensive S3/S4 first skills cannot displace Bear joiner skills',()=>{
- const x=base();for(const h of x.heroes){h.available=['Eric','Alcar','Chenko'].includes(h.name);h.skill=5;}
+ const x=base();x.ownEnabled=false;for(const h of x.heroes){h.available=['Eric','Alcar','Chenko'].includes(h.name);h.skill=5;}
  const out=M.build(x);assert.deepEqual(out.marches.map(m=>m.hero),['Chenko',null,null,null,null]);
 });
 test('Petra and Rosa can lead while being excluded as joiners',()=>{
