@@ -6,19 +6,26 @@ const TYPES=['infantry','cavalry','archers'],TIERS=[10,9,8];
 const LANGUAGE_NAMES={en:'English',tr:'Türkçe',fr:'Français',de:'Deutsch',da:'Dansk',es:'Español',pt:'Português',id:'Bahasa Indonesia',ar:'العربية',ko:'한국어',ja:'日本語',ru:'Русский',vi:'Tiếng Việt',th:'ไทย',it:'Italiano',pl:'Polski','zh-CN':'简体中文','zh-TW':'繁體中文'};
 function preferredLanguage(value){if(value===undefined||value==='')return '';if(typeof value!=='string'||!Object.hasOwn(LANGUAGE_NAMES,value))throw Error('Choose a supported preferred language.');return value;}
 const HEROES=[
- {id:'50007',name:'Chenko',type:'cavalry',join:true,priority:1},
- {id:'50028',name:'Yeonwoo',type:'archers',join:true,priority:2},
- {id:'50027',name:'Amane',type:'archers',join:true,priority:3},
- {id:'50011',name:'Amadeus',type:'infantry',join:true,priority:4},
+ {id:'50007',name:'Chenko',type:'cavalry',join:true,priority:1,skillKind:'lethality',skillName:'Stand of Arms'},
+ {id:'50028',name:'Yeonwoo',type:'archers',join:true,priority:2,skillKind:'lethality',skillName:'On Guard'},
+ {id:'50027',name:'Amane',type:'archers',join:true,priority:3,skillKind:'attack',skillName:'Tri-Phalanx'},
+ {id:'50011',name:'Amadeus',type:'infantry',join:true,priority:4,skillKind:'lethality',skillName:'Battle Ready',attackLead:true},
+ {id:'s4-margot',name:'Margot',type:'cavalry',generation:4,join:true,priority:5,skillKind:'attack',skillName:'Warbringer'},
+ // Conditional Bear joiners: offensive procs, not reliable replacements for four flat buffs.
+ {id:'s3-petra',name:'Petra',type:'cavalry',generation:3,join:'conditional',priority:6,skillKind:'proc-vulnerability',skillName:'Evil Eye',attackLead:true},
+ {id:'s4-rosa',name:'Rosa',type:'archers',generation:4,join:'conditional',priority:7,skillKind:'proc-damage',skillName:'Chaos Gambit',attackLead:true},
+ {id:'s3-jaeger',name:'Jaeger',type:'archers',generation:3,join:'conditional',priority:8,skillKind:'proc-duration',skillName:'The Tempest'},
  {id:'50004',name:'Howard',type:'infantry'},
  {id:'50012',name:'Jabel',type:'cavalry'},
  {id:'50006',name:'Quinn',type:'archers'},
- {id:'50009',name:'Helga',type:'infantry'},
- {id:'50021',name:'Zoe',type:'infantry'},
- {id:'50018',name:'Marlin',type:'archers'},
+ {id:'50009',name:'Helga',type:'infantry',attackLead:true},
+ {id:'50021',name:'Zoe',type:'infantry',attackLead:true},
+ {id:'50018',name:'Marlin',type:'archers',attackLead:true},
  {id:'50017',name:'Saul',type:'archers'},
  {id:'50005',name:'Gordon',type:'cavalry'},
  {id:'50013',name:'Hilde',type:'cavalry'},
+ {id:'s3-eric',name:'Eric',type:'infantry',generation:3},
+ {id:'s4-alcar',name:'Alcar',type:'infantry',generation:4,attackLead:'infantry-heavy'},
  {id:'50008',name:'Diana',type:'archers'},
  {id:'50000',name:'Forrest',type:'infantry'},
  {id:'50002',name:'Edwin',type:'cavalry'},
@@ -115,6 +122,56 @@ function heroOptions(entries=[]){
   return {...base,skill:whole(h.skill??0,0,5,h.name+' first Expedition skill')};
  });
 }
+// Only four first-position joining skills can apply to a rally. At equal levels,
+// choose the best balanced flat Attack/Lethality combination instead of blindly
+// preferring the old-generation order. A proc is only a fallback, not a proven
+// flat-buff swap: its uptime, stacking and rally-leader synergy are uncertain.
+function chooseJoiners(entries,reserved=[],slots=4){
+ const pool=heroOptions(entries).filter(h=>h.join&&h.skill>0&&!reserved.includes(h.name));
+ const flat=pool.filter(h=>h.join===true),conditional=pool.filter(h=>h.join==='conditional');
+ const score=group=>{
+  const attack=group.reduce((n,h)=>n+(h.skillKind==='attack'?5*h.skill:0),0);
+  const lethality=group.reduce((n,h)=>n+(h.skillKind==='lethality'?5*h.skill:0),0);
+  return (1+attack/100)*(1+lethality/100);
+ };
+ let chosen=[];
+ function subsets(start,current){
+  if(current.length===Math.min(slots,flat.length)){
+   const bestScore=score(chosen),candidateScore=score(current);
+   const tie=a=>a.reduce((n,h)=>n+h.skill*100-h.priority,0);
+   if(!chosen.length||candidateScore>bestScore+1e-10||(Math.abs(candidateScore-bestScore)<1e-10&&tie(current)>tie(chosen)))chosen=[...current];
+   return;
+  }
+  for(let i=start;i<flat.length;i++)subsets(i+1,[...current,flat[i]]);
+ }
+ subsets(0,[]);
+ // Proc skills may help if fewer than four flat offensive skills exist, but
+ // never auto-displace a reliable buff purely on an assumed proc average.
+ const procValue=h=>h.skill*(h.skillKind==='proc-vulnerability'?5:h.skillKind==='proc-damage'?4:1.6);
+ conditional.sort((a,b)=>procValue(b)-procValue(a)||a.priority-b.priority);
+ chosen.push(...conditional.slice(0,Math.max(0,slots-chosen.length)));
+ return chosen.sort((a,b)=>b.skill-a.skill||a.priority-b.priority);
+}
+function joinAdvice(entries,reserved=[]){
+ const roster=heroOptions(entries),chosen=chooseJoiners(entries,reserved),margot=roster.find(h=>h.name==='Margot');
+ let margotThreshold=null;
+ if(margot?.available!==false&&!reserved.includes('Margot')){
+  for(let level=1;level<=5;level++){
+   const hypothetical=entries.map(e=>e.name==='Margot'?{...e,available:true,skill:level}:e);
+   if(chooseJoiners(hypothetical,reserved).some(h=>h.name==='Margot')){margotThreshold=level;break;}
+  }
+ }
+ return {
+  selected:chosen.map(h=>({name:h.name,skill:h.skill,kind:h.skillKind,conditional:h.join==='conditional'})),
+  margotThreshold,
+  margotCurrentlySelected:chosen.some(h=>h.name==='Margot'),
+  // These are per-proc expected magnitudes, NOT measured Bear damage changes.
+  conditional:roster.filter(h=>h.join==='conditional'&&h.skill>0).map(h=>({
+   name:h.name,level:h.skill,
+   indicative:h.skillKind==='proc-vulnerability'?5*h.skill:h.skillKind==='proc-damage'?4*h.skill:null
+  }))
+ };
+}
 function build(input){
  preferredLanguage(input.preferredLanguage);
  if(input.ownAllocation!==undefined&&!['joins-first','manual'].includes(input.ownAllocation))throw Error('Choose a supported own-rally allocation.');
@@ -150,8 +207,9 @@ function build(input){
   }
   own.heroes=lead;
  }
- const eligible=available.filter(h=>h.join&&h.skill>0&&!lead.includes(h.name)).sort((a,b)=>b.skill-a.skill||a.priority-b.priority);
+ const eligible=chooseJoiners(input.heroes,lead);
  const assigned=Array.from({length:joins},(_,i)=>eligible[i]?.name??null),noHero=assigned.some(h=>!h);
+ if(eligible.some(h=>h.join==='conditional'))warnings.push('A conditional S3/S4 first-slot damage proc was used only because fewer than four reliable offensive joiners are available. Coordinate its use with the rally leader; procs do not guarantee a better score.');
  let effectiveCapacity=capacity;
  if(noHero){
   const bare=whole(input.heroFreeCapacity,1,2000000,'March capacity without heroes');
@@ -201,7 +259,7 @@ function suggestLeaders(entries,observed=[]){
  }return result;
 }
 function fingerprint(plan){return JSON.stringify({snapshotAt:plan?.snapshotAt,traps:plan?.traps,calibration:plan?.calibration,comparisonGroup:plan?.comparisonGroup,players:plan?.players?.map(p=>[p.governorId,p.active,p.attending,p.canHost,p.group,p.api?.x,p.api?.y,p.travel,p.stats])});}
-const api={TYPES,TIERS,HEROES,LANGUAGE_NAMES,preferredLanguage,matrix,total,joinPolicy,referenceScore,optimizedPacket,ownAlternatives,jointOwn,compareOwn,build,suggestLeaders,fingerprint};
+const api={TYPES,TIERS,HEROES,LANGUAGE_NAMES,preferredLanguage,matrix,total,joinPolicy,referenceScore,optimizedPacket,chooseJoiners,joinAdvice,ownAlternatives,jointOwn,compareOwn,build,suggestLeaders,fingerprint};
 if(typeof module!=='undefined')module.exports=api;root.BearPersonalModel=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
