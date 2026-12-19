@@ -32,8 +32,9 @@ async function main(){
  const M=globalThis.BearPersonalModel;
  const input={stock:{9:{infantry:50000,cavalry:50000,archers:'150000'}},joinMarches:'5',presets:3,capacity:100000,heroFreeCapacity:90000,joinCap:0,ownEnabled:false,heroes:[],leaders:{},ownTroops:{},untrusted:'<script>alert(1)</script>'};
  input.joinPolicy={mode:'ratio',infantryPct:5,cavalryPct:5};
+ input.heroes=M.HEROES.map(h=>({name:h.name,available:false,skill:0}));
  const saved=await call(path,{method:'PUT',key:'',data:{input,revision:0}});assert.equal(saved.status,200);assert.equal(saved.data.revision,1);
- const read=await call(path,{key:''});assert.equal(read.data.input.stock[9].archers,150000);assert.equal(read.data.input.joinMarches,5);assert(!('untrusted' in read.data.input));assert.deepEqual(read.data.input.joinPolicy,{mode:'ratio',infantryPct:5,cavalryPct:5});assert(!('edit_hash' in read.data));assert(!('code' in read.data));assert.equal(read.headers.get('Cache-Control'),'no-store');assert.equal(read.headers.get('Access-Control-Allow-Origin'),origin);
+ const read=await call(path,{key:''});assert.equal(read.data.input.stock[9].archers,150000);assert.equal(read.data.input.heroes.length,M.HEROES.length);assert.equal(read.data.input.joinMarches,5);assert(!('untrusted' in read.data.input));assert.deepEqual(read.data.input.joinPolicy,{mode:'ratio',infantryPct:5,cavalryPct:5});assert(!('edit_hash' in read.data));assert(!('code' in read.data));assert.equal(read.headers.get('Cache-Control'),'no-store');assert.equal(read.headers.get('Access-Control-Allow-Origin'),origin);
  assert.equal((await call(path,{method:'PUT',key:'',data:{input,revision:0}})).status,409);
  assert.equal((await call(path,{method:'PUT',key:'',data:{input,revision:1}})).status,429);
  sqlite.prepare("UPDATE player_profiles SET updated_at='2000-01-01T00:00:00.000Z'").run();
@@ -103,7 +104,7 @@ async function main(){
   await globalThis.BearCloud.request('/api/players/'+id,'');assert(!('Authorization' in network.at(-1).options.headers));
   await globalThis.BearCloud.request('/api/admin/profiles',ADMIN_TOKEN);assert.equal(network.at(-1).options.headers.Authorization,'Bearer '+ADMIN_TOKEN);assert(!network.at(-1).url.includes(ADMIN_TOKEN));
  }finally{globalThis.fetch=actualFetch;}
- const health=(await call('/health',{key:''})).data;assert.equal(health.version,9);assert(health.capabilities.includes('player-language-preference'));
+ const health=(await call('/health',{key:''})).data;assert.equal(health.version,10);assert(health.capabilities.includes('player-language-preference'));assert(health.capabilities.includes('bear-s3-s4-heroes'));
  for(const language of ['ar','zh-CN','zh-TW','']){
   const current=(await call(path,{key:''})).data;
   sqlite.prepare("UPDATE player_profiles SET updated_at='2000-01-01T00:00:00.000Z' WHERE governor_id=?").run(id);

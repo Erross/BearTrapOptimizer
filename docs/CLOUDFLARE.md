@@ -70,6 +70,30 @@ The public Worker URL is configured in `web/cloud-client.js`. Change it if the
 account/Worker name changes. ADMIN_TOKEN is set only in Cloudflare. The DB binding
 needs no browser-visible database password or Cloudflare API token.
 
+## After adding S3/S4 heroes (Worker v10)
+
+The browser sends 23 hero entries, including the six S3/S4 heroes. An older
+Cloudflare Worker (v9 or earlier) accepts only the original 17 names, returning
+`Invalid player setup.` even when all six new heroes are unticked.
+
+The browser now handles this mismatch safely:
+- When **no new-generation hero is selected**, it sends the original 17 hero
+  entries, so existing members can save on the old Worker.
+- When **any S3/S4 hero is selected** (or is used as a leader), it retains the
+  full local draft and explicitly requests a Worker update, rather than silently
+  losing that hero on the shared profile.
+
+To finish the upgrade, open **Organizer → One-time Cloudflare setup & Worker
+code → Copy Worker code** on the published website. In Cloudflare, open the
+existing `bear-optimizer-api` Worker, select **Edit code**, replace the Worker
+script with the copied code, and **Deploy**. Keep its existing `DB` binding and
+`ADMIN_TOKEN` secret; **do not clear or reinitialize D1**. Verify
+`https://bear-optimizer-api.ewanrross.workers.dev/health` reports version 10
+and includes `bear-s3-s4-heroes`. Then retry **Save online & show setup**.
+
+This does not alter existing saved profiles. The site and Worker are separate
+deployments: merging the GitHub Pages PR **does not publish the Worker**.
+
 ## Updating code
 
 Edit `backend/worker-api.js` and regenerate the pasteable bundle with:
