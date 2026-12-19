@@ -168,6 +168,48 @@ async function main(){
  context.BearCloud.request=async(route,key,method,data)=>{if(route==='/health')return {capabilities:[]};if(method==='PUT'){assert(!Object.hasOwn(data.input,'preferredLanguage'));return {revision:4,updatedAt:'2026-10-22T00:00:00Z'};}return response;};
  await submit();assert.equal(nodes.cloudbadge.textContent,'Troops saved online; language saved on this device');assert.equal(nodes.personalpreferredlanguage.value,'ja');
  assert(nodes.cloudfeedback.textContent.includes('Worker version 8'));
+ // A Pages S3/S4 deployment must continue saving older hero profiles against
+ // an existing 17-hero Worker without sending its unknown six new hero entries.
+ const newNames=new Set(context.BearPersonalModel.HEROES.filter(h=>h.generation>=3).map(h=>h.name));
+ let legacyPuts=0;
+ context.BearCloud.request=async(route,key,method,data)=>{
+  if(route==='/health')return {version:9,capabilities:['player-language-preference']};
+  if(method==='PUT'){
+   legacyPuts++;
+   assert.equal(data.input.heroes.length,17,'Legacy Worker must receive only the original hero list');
+   assert(data.input.heroes.every(h=>!newNames.has(h.name)));
+   return {revision:5,updatedAt:'2026-12-19T12:00:00Z'};
+  }
+  return response;
+ };
+ await submit();
+ assert.equal(legacyPuts,1);
+ assert.equal(nodes.cloudbadge.textContent,'Saved online');
+ // A checked S3/S4 hero is significant data: do not silently drop it.
+ const margot=context.BearPersonalModel.HEROES.find(h=>h.name==='Margot');
+ nodes['personalhas'+margot.id].checked=true;
+ nodes['personalskill'+margot.id].value='3';
+ nodes.personalform.handlers.input();
+ await submit();
+ assert.equal(legacyPuts,1,'Do not PUT when an owned S3/S4 hero would be lost');
+ assert.equal(nodes.cloudbadge.textContent,'Not saved online');
+ assert(nodes.cloudfeedback.textContent.includes('Margot'));
+ assert(nodes.cloudfeedback.textContent.includes('Cloudflare Worker'));
+ assert.equal(nodes['personalhas'+margot.id].checked,true,'Keep local S3/S4 selection');
+ // The latest Worker advertises full new-hero support and accepts every entry.
+ context.BearCloud.request=async(route,key,method,data)=>{
+  if(route==='/health')return {version:10,capabilities:['player-language-preference','bear-s3-s4-heroes']};
+  if(method==='PUT'){
+   assert.equal(data.input.heroes.length,context.BearPersonalModel.HEROES.length);
+   assert(data.input.heroes.find(h=>h.name==='Margot').available);
+   return {revision:6,updatedAt:'2026-12-19T12:00:20Z'};
+  }
+  return response;
+ };
+ await submit();
+ assert.equal(nodes.cloudbadge.textContent,'Saved online');
+ nodes['personalhas'+margot.id].checked=false;
+ nodes.personalform.handlers.input();
  // Default allocation ignores stale reservations and renders exact own-send counts.
  nodes.personalown.checked=true;nodes.personalreserveown.checked=false;
  nodes.personalstock10archers.value='0';nodes.personalstock9infantry.value='138629';nodes.personalstock9cavalry.value='99763';nodes.personalstock9archers.value='128885';
