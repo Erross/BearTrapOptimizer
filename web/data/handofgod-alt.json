@@ -406,6 +406,23 @@
       "y": 516,
       "kills": 6398,
       "alliance": "HoG"
+    },
+    {
+      "source": "MightPulse",
+      "recorded_at": "2026-12-20T06:30:51.985499+00:00",
+      "observed_at": 1797742350.294777,
+      "age_seconds": 5904,
+      "fresh": false,
+      "governor_id": "441730459",
+      "name": "ParadoxLost",
+      "kingdom": 2399,
+      "power": 22661989,
+      "town_center_level": 26,
+      "vip": 4,
+      "x": 695,
+      "y": 516,
+      "kills": 6398,
+      "alliance": "HoG"
     }
   ]
 }
