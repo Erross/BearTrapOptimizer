@@ -610,6 +610,23 @@
       "y": 516,
       "kills": 6398,
       "alliance": "HEV"
+    },
+    {
+      "source": "MightPulse",
+      "recorded_at": "2026-12-23T17:25:54.157748+00:00",
+      "observed_at": 1798021139.4458914,
+      "age_seconds": 25617,
+      "fresh": false,
+      "governor_id": "441730459",
+      "name": "ParadoxLost",
+      "kingdom": 2399,
+      "power": 25428122,
+      "town_center_level": 26,
+      "vip": 5,
+      "x": 695,
+      "y": 516,
+      "kills": 6398,
+      "alliance": "HEV"
     }
   ]
 }
