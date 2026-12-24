@@ -953,6 +953,23 @@
       "kills": 3804662,
       "alliance": "HEV",
       "governor_id": "389230710"
+    },
+    {
+      "source": "MightPulse",
+      "recorded_at": "2026-12-24T19:37:29.292876+00:00",
+      "observed_at": 1798138338.1928253,
+      "age_seconds": 2830,
+      "fresh": true,
+      "name": "HandofGod",
+      "kingdom": 2399,
+      "power": 79442145,
+      "town_center_level": 45,
+      "vip": 8,
+      "x": 697,
+      "y": 516,
+      "kills": 3804662,
+      "alliance": "HEV",
+      "governor_id": "389230710"
     }
   ]
 }
