@@ -778,6 +778,23 @@
       "y": 516,
       "kills": 6433,
       "alliance": "GOD"
+    },
+    {
+      "source": "MightPulse",
+      "recorded_at": "2026-12-26T06:06:40.682032+00:00",
+      "observed_at": 1798263689.1993911,
+      "age_seconds": 1514,
+      "fresh": true,
+      "governor_id": "441730459",
+      "name": "ParadoxLost",
+      "kingdom": 2399,
+      "power": 27151279,
+      "town_center_level": 26,
+      "vip": 5,
+      "x": 695,
+      "y": 516,
+      "kills": 6433,
+      "alliance": "XuE"
     }
   ]
 }
