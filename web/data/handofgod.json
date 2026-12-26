@@ -1120,6 +1120,23 @@
       "kills": 4195501,
       "alliance": "XuE",
       "governor_id": "389230710"
+    },
+    {
+      "source": "MightPulse",
+      "recorded_at": "2026-12-26T18:15:34.000238+00:00",
+      "observed_at": 1798308770.953899,
+      "age_seconds": 283,
+      "fresh": true,
+      "name": "ParadoxLost",
+      "kingdom": 2399,
+      "power": 80491906,
+      "town_center_level": 45,
+      "vip": 8,
+      "x": 697,
+      "y": 516,
+      "kills": 4195501,
+      "alliance": "XuE",
+      "governor_id": "389230710"
     }
   ]
 }
