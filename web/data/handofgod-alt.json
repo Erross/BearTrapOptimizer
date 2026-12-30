@@ -1016,6 +1016,23 @@
       "y": 516,
       "kills": 6466,
       "alliance": "XuE"
+    },
+    {
+      "source": "MightPulse",
+      "recorded_at": "2026-12-30T07:59:50.773690+00:00",
+      "observed_at": 1798610001.7349591,
+      "age_seconds": 7591,
+      "fresh": false,
+      "governor_id": "441730459",
+      "name": "HandofGod",
+      "kingdom": 2399,
+      "power": 30829503,
+      "town_center_level": 26,
+      "vip": 5,
+      "x": 695,
+      "y": 516,
+      "kills": 6466,
+      "alliance": "XuE"
     }
   ]
 }
