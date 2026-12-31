@@ -1084,6 +1084,23 @@
       "y": 516,
       "kills": 6466,
       "alliance": "XuE"
+    },
+    {
+      "source": "MightPulse",
+      "recorded_at": "2026-12-31T11:11:15.334902+00:00",
+      "observed_at": 1798692116.45224,
+      "age_seconds": 23362,
+      "fresh": false,
+      "governor_id": "441730459",
+      "name": "LittleDrummerBoy",
+      "kingdom": 2399,
+      "power": 31622136,
+      "town_center_level": 26,
+      "vip": 5,
+      "x": 695,
+      "y": 516,
+      "kills": 6466,
+      "alliance": "SHA"
     }
   ]
 }
