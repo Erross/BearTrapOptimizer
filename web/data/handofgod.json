@@ -1494,6 +1494,23 @@
       "kills": 4226962,
       "alliance": "XuE",
       "governor_id": "389230710"
+    },
+    {
+      "source": "MightPulse",
+      "recorded_at": "2026-12-31T03:46:52.397331+00:00",
+      "observed_at": 1798685709.3092508,
+      "age_seconds": 3223,
+      "fresh": true,
+      "name": "HandofGod",
+      "kingdom": 2399,
+      "power": 85762091,
+      "town_center_level": 45,
+      "vip": 8,
+      "x": 697,
+      "y": 516,
+      "kills": 4226962,
+      "alliance": "SHA",
+      "governor_id": "389230710"
     }
   ]
 }
