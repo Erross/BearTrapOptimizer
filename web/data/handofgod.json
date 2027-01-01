@@ -1579,6 +1579,23 @@
       "kills": 4226962,
       "alliance": "KQS",
       "governor_id": "389230710"
+    },
+    {
+      "source": "MightPulse",
+      "recorded_at": "2027-01-01T08:30:38.704845+00:00",
+      "observed_at": 1798789029.5895178,
+      "age_seconds": 3210,
+      "fresh": true,
+      "name": "HandofGod",
+      "kingdom": 2399,
+      "power": 87067345,
+      "town_center_level": 45,
+      "vip": 8,
+      "x": 547,
+      "y": 798,
+      "kills": 4226962,
+      "alliance": "KQS",
+      "governor_id": "389230710"
     }
   ]
 }
