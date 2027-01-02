@@ -1169,6 +1169,23 @@
       "y": 797,
       "kills": 6466,
       "alliance": "KQS"
+    },
+    {
+      "source": "MightPulse",
+      "recorded_at": "2027-01-02T06:39:16.802543+00:00",
+      "observed_at": 1798864745.590345,
+      "age_seconds": 7213,
+      "fresh": false,
+      "governor_id": "441730459",
+      "name": "LittleDrummerBoy",
+      "kingdom": 2399,
+      "power": 32872384,
+      "town_center_level": 27,
+      "vip": 5,
+      "x": 551,
+      "y": 797,
+      "kills": 6466,
+      "alliance": "KQS"
     }
   ]
 }
